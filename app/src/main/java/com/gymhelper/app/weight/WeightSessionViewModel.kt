@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class SavedSetInfo(
+    val id: Long,
+    val setNumber: Int,
+    val weightKg: Double,
+)
+
 data class WeightSessionUiState(
     val dayId: Long = 0,
     val dayName: String = "",
@@ -24,9 +30,69 @@ data class WeightSessionUiState(
     val loggedSets: List<WeightSessionSet> = emptyList(),
     val finished: Boolean = false,
     val saving: Boolean = false,
+    val lastSaved: SavedSetInfo? = null,
 ) {
     val currentExercise: WeightExercise? = exercises.getOrNull(exerciseIndex)
+
+    val nextExercise: WeightExercise?
+        get() = exercises.getOrNull(exerciseIndex + 1)
+
+    val isLastSetOfExercise: Boolean
+        get() = currentExercise != null && setNumber >= currentExercise.sets
+
+    val totalSets: Int
+        get() = exercises.sumOf { it.sets }
+
+    /** Whole-workout progress in 0..1, by completed sets. */
+    val progress: Float
+        get() = when {
+            finished -> 1f
+            totalSets <= 0 -> 0f
+            else -> (loggedSets.size.toFloat() / totalSets).coerceIn(0f, 1f)
+        }
 }
+
+/**
+ * Logs the current set with the typed weight and moves to the next set, the next
+ * exercise, or the finished state. Returns null when the input is not a valid weight
+ * or there is nothing left to log.
+ */
+fun WeightSessionUiState.withCompletedSet(savedId: Long): WeightSessionUiState? {
+    if (finished) return null
+    val exercise = currentExercise ?: return null
+    val weight = weightInput.replace(',', '.').toDoubleOrNull()
+    if (weight == null || weight < 0) return null
+
+    val updatedSets = loggedSets + WeightSessionSet(
+        sessionId = 0,
+        exerciseId = exercise.id,
+        setNumber = setNumber,
+        weightKg = weight,
+    )
+    val saved = SavedSetInfo(id = savedId, setNumber = setNumber, weightKg = weight)
+
+    if (setNumber < exercise.sets) {
+        return copy(setNumber = setNumber + 1, loggedSets = updatedSets, lastSaved = saved)
+    }
+    val next = nextExercise
+        ?: return copy(loggedSets = updatedSets, finished = true, lastSaved = saved)
+    return copy(
+        exerciseIndex = exerciseIndex + 1,
+        setNumber = 1,
+        loggedSets = updatedSets,
+        weightInput = formatWeight(next.lastWeightKg),
+        lastSaved = saved,
+    )
+}
+
+/** Hides the "set saved" banner, unless a newer set has been saved since [id]. */
+fun WeightSessionUiState.withoutSavedIndicator(id: Long): WeightSessionUiState =
+    if (lastSaved?.id == id) copy(lastSaved = null) else this
+
+/** The weight of each exercise's highest-numbered set, to suggest next time. */
+fun lastWeightsByExercise(sets: List<WeightSessionSet>): Map<Long, Double> =
+    sets.groupBy { it.exerciseId }
+        .mapValues { (_, exerciseSets) -> exerciseSets.maxBy { it.setNumber }.weightKg }
 
 class WeightSessionViewModel(
     application: Application,
@@ -37,6 +103,8 @@ class WeightSessionViewModel(
 
     private val _state = MutableStateFlow(WeightSessionUiState(dayId = dayId))
     val state: StateFlow<WeightSessionUiState> = _state.asStateFlow()
+
+    private var savedCounter = 0L
 
     init {
         viewModelScope.launch {
@@ -57,54 +125,20 @@ class WeightSessionViewModel(
     }
 
     fun completeSet() {
-        val snapshot = _state.value
-        val exercise = snapshot.currentExercise ?: return
-        val weight = snapshot.weightInput.replace(',', '.').toDoubleOrNull()
-        if (weight == null || weight < 0) return
+        val next = _state.value.withCompletedSet(savedId = savedCounter + 1) ?: return
+        savedCounter++
+        _state.value = next
+        if (next.finished) persistSession(next.loggedSets)
+    }
 
-        val newSet = WeightSessionSet(
-            sessionId = 0,
-            exerciseId = exercise.id,
-            setNumber = snapshot.setNumber,
-            weightKg = weight,
-        )
-        val updatedSets = snapshot.loggedSets + newSet
-
-        if (snapshot.setNumber < exercise.sets) {
-            _state.update {
-                it.copy(
-                    setNumber = it.setNumber + 1,
-                    loggedSets = updatedSets,
-                )
-            }
-            return
-        }
-
-        val nextIndex = snapshot.exerciseIndex + 1
-        if (nextIndex >= snapshot.exercises.size) {
-            _state.update {
-                it.copy(loggedSets = updatedSets, finished = true)
-            }
-            persistSession(updatedSets)
-            return
-        }
-
-        val nextExercise = snapshot.exercises[nextIndex]
-        _state.update {
-            it.copy(
-                exerciseIndex = nextIndex,
-                setNumber = 1,
-                loggedSets = updatedSets,
-                weightInput = formatWeight(nextExercise.lastWeightKg),
-            )
-        }
+    fun clearSavedIndicator(id: Long) {
+        _state.update { it.withoutSavedIndicator(id) }
     }
 
     private fun persistSession(sets: List<WeightSessionSet>) {
         viewModelScope.launch {
             _state.update { it.copy(saving = true) }
-            val lastWeights = sets.groupBy { it.exerciseId }
-                .mapValues { (_, exerciseSets) -> exerciseSets.maxBy { it.setNumber }.weightKg }
+            val lastWeights = lastWeightsByExercise(sets)
             repository.saveWeightSession(
                 dayId = dayId,
                 completedAtEpochMs = System.currentTimeMillis(),
@@ -115,10 +149,11 @@ class WeightSessionViewModel(
         }
     }
 
-    private fun formatWeight(weight: Double?): String {
-        if (weight == null) return ""
-        return if (weight % 1.0 == 0.0) weight.toInt().toString() else weight.toString()
-    }
+}
+
+fun formatWeight(weight: Double?): String {
+    if (weight == null) return ""
+    return if (weight % 1.0 == 0.0) weight.toInt().toString() else weight.toString()
 }
 
 class WeightSessionViewModelFactory(

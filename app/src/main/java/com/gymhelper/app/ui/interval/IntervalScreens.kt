@@ -1,6 +1,14 @@
 package com.gymhelper.app.ui.interval
 
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
+import com.gymhelper.app.ui.components.CountdownRing
+import com.gymhelper.app.ui.components.SessionProgressBar
+import com.gymhelper.app.ui.components.timerColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -504,93 +512,133 @@ fun IntervalSessionScreen(
         leaveSession()
     }
 
+    val ticking = state.isRunning && !state.isPaused
+    val ringFraction = remember { Animatable(1f) }
+    LaunchedEffect(state.currentPhaseIndex, state.secondsRemaining, ticking) {
+        val duration = phase?.durationSeconds ?: 0
+        if (duration <= 0) {
+            ringFraction.snapTo(0f)
+            return@LaunchedEffect
+        }
+        ringFraction.snapTo(state.secondsRemaining.toFloat() / duration)
+        if (ticking) {
+            ringFraction.animateTo(
+                targetValue = ((state.secondsRemaining - 1).coerceAtLeast(0)).toFloat() / duration,
+                animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
+            )
+        }
+    }
+
     AppScaffold(
         title = "Interval session",
         backEnabled = !state.blockNavigationBack,
         onBack = leaveSession,
+        showBackground = false,
     ) { padding ->
         ScreenPadding(padding) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val subtitle = when (phase?.kind) {
-                    IntervalPhaseKind.EXERCISE -> "Exercise"
-                    IntervalPhaseKind.REST_BETWEEN_EXERCISES -> "Rest"
-                    IntervalPhaseKind.REST_BETWEEN_ROUNDS -> "Round rest"
-                    IntervalPhaseKind.FINISHED -> "Finished"
-                    null -> ""
-                }
-                Text(subtitle, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    phase?.label ?: "",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
-                if (!state.isFinished) {
-                    Text(
-                        text = formatSecondsAsMmSs(state.secondsRemaining),
-                        fontSize = 72.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+            Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
-                        .padding(top = 32.dp)
                         .fillMaxWidth()
-                        .widthIn(max = 360.dp),
+                        .weight(1f)
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    if (!state.sessionStarted && !state.isFinished) {
-                        SessionActionButton(
-                            text = "Start",
-                            containerColor = SessionContinueGreen,
-                            onClick = { viewModel.start() },
+                    val subtitle = when (phase?.kind) {
+                        IntervalPhaseKind.EXERCISE -> "Exercise"
+                        IntervalPhaseKind.REST_BETWEEN_EXERCISES -> "Rest"
+                        IntervalPhaseKind.REST_BETWEEN_ROUNDS -> "Round rest"
+                        IntervalPhaseKind.FINISHED -> "Finished"
+                        null -> ""
+                    }
+                    Text(subtitle, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        phase?.label ?: "",
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                    val isRest = phase?.kind == IntervalPhaseKind.REST_BETWEEN_EXERCISES ||
+                        phase?.kind == IntervalPhaseKind.REST_BETWEEN_ROUNDS
+                    val nextName = state.nextExerciseName
+                    if (isRest && nextName != null) {
+                        Text(
+                            "Next: $nextName",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(bottom = 16.dp),
                         )
                     }
-                    if (state.canSkipPhase) {
-                        SessionActionButton(
-                            text = "Continue",
-                            containerColor = SessionContinueGreen,
-                            onClick = { viewModel.skipToNextPhase() },
-                        )
+                    if (!state.isFinished) {
+                        val color = timerColor(state.phaseFraction)
+                        CountdownRing(
+                            fraction = ringFraction.value,
+                            color = color,
+                            modifier = Modifier.size(260.dp),
+                        ) {
+                            Text(
+                                text = formatSecondsAsMmSs(state.secondsRemaining),
+                                fontSize = 72.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = color,
+                            )
+                        }
                     }
-                    if (state.isRunning && !state.isPaused) {
-                        SessionActionButton(
-                            text = "Pause",
-                            containerColor = SessionPauseYellow,
-                            contentColor = Color.Black,
-                            onClick = { viewModel.pause() },
-                        )
-                    }
-                    if (state.isPaused && !state.isFinished) {
-                        SessionActionButton(
-                            text = "Resume",
-                            containerColor = SessionPauseYellow,
-                            contentColor = Color.Black,
-                            onClick = { viewModel.resume() },
-                        )
-                    }
-                    if (state.sessionStarted && !state.isFinished) {
-                        HoldToStopButton(
-                            onStop = {
-                                viewModel.stop()
-                                onBack()
-                            },
-                        )
-                    }
-                    if (state.isFinished) {
-                        SessionActionButton(
-                            text = "Done",
-                            containerColor = SessionContinueGreen,
-                            onClick = onBack,
-                        )
+                    Column(
+                        modifier = Modifier
+                            .padding(top = 32.dp)
+                            .fillMaxWidth()
+                            .widthIn(max = 360.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (!state.sessionStarted && !state.isFinished) {
+                            SessionActionButton(
+                                text = "Start",
+                                containerColor = SessionContinueGreen,
+                                onClick = { viewModel.start() },
+                            )
+                        }
+                        if (state.canSkipPhase) {
+                            SessionActionButton(
+                                text = "Continue",
+                                containerColor = SessionContinueGreen,
+                                onClick = { viewModel.skipToNextPhase() },
+                            )
+                        }
+                        if (state.isRunning && !state.isPaused) {
+                            SessionActionButton(
+                                text = "Pause",
+                                containerColor = SessionPauseYellow,
+                                contentColor = Color.Black,
+                                onClick = { viewModel.pause() },
+                            )
+                        }
+                        if (state.isPaused && !state.isFinished) {
+                            SessionActionButton(
+                                text = "Resume",
+                                containerColor = SessionPauseYellow,
+                                contentColor = Color.Black,
+                                onClick = { viewModel.resume() },
+                            )
+                        }
+                        if (state.sessionStarted && !state.isFinished) {
+                            HoldToStopButton(
+                                onStop = {
+                                    viewModel.stop()
+                                    onBack()
+                                },
+                            )
+                        }
+                        if (state.isFinished) {
+                            SessionActionButton(
+                                text = "Done",
+                                containerColor = SessionContinueGreen,
+                                onClick = onBack,
+                            )
+                        }
                     }
                 }
+                SessionProgressBar(progress = state.overallProgress)
             }
         }
     }

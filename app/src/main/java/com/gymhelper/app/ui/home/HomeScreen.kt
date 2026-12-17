@@ -12,12 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.gymhelper.app.ui.components.ScreenBackground
 
 @Composable
 fun HomeScreen(
     onIntervalTraining: () -> Unit,
     onWeightTraining: () -> Unit,
-) {
+) = ScreenBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -28,6 +29,7 @@ fun HomeScreen(
         Text(
             text = "Gym Helper",
             style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = 32.dp),
         )
         Button(
