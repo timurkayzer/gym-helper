@@ -77,14 +77,7 @@ class IntervalSessionViewModel(
 
     fun stop() {
         tickerJob?.cancel()
-        _state.update {
-            it.copy(
-                isRunning = false,
-                isPaused = false,
-                currentPhaseIndex = it.phases.lastIndex,
-                secondsRemaining = 0,
-            )
-        }
+        _state.update { it.stopped() }
     }
 
     fun abandon() {
@@ -115,7 +108,7 @@ class IntervalSessionViewModel(
                 val current = _state.value
                 if (current.isPaused || !current.isRunning) break
                 if (current.secondsRemaining > 1) {
-                    _state.update { it.copy(secondsRemaining = it.secondsRemaining - 1) }
+                    _state.update { it.ticked() }
                 } else {
                     advancePhase()
                 }
@@ -129,20 +122,9 @@ class IntervalSessionViewModel(
         if (phase != null && phase.kind != IntervalPhaseKind.FINISHED) {
             gongPlayer.playGong()
         }
-        val nextIndex = current.currentPhaseIndex + 1
-        val nextPhase = current.phases.getOrNull(nextIndex)
-        if (nextPhase == null) {
-            _state.update { it.copy(isRunning = false, secondsRemaining = 0) }
-            return
-        }
-        _state.update {
-            it.copy(
-                currentPhaseIndex = nextIndex,
-                secondsRemaining = nextPhase.durationSeconds,
-                isRunning = nextPhase.kind != IntervalPhaseKind.FINISHED,
-            )
-        }
-        if (nextPhase.kind == IntervalPhaseKind.FINISHED) {
+        val next = current.advancedToNextPhase()
+        _state.value = next
+        if (next.currentPhaseIndex != current.currentPhaseIndex && next.isFinished) {
             gongPlayer.playGong()
             tickerJob?.cancel()
         }

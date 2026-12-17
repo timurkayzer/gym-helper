@@ -1,6 +1,25 @@
 package com.gymhelper.app.ui.weight
 
 import android.widget.Toast
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.gymhelper.app.ui.components.SessionProgressBar
+import com.gymhelper.app.ui.theme.SessionContinueGreen
+import com.gymhelper.app.weight.SavedSetInfo
+import com.gymhelper.app.weight.formatWeight
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -490,56 +509,133 @@ fun WeightSessionScreen(
     )
     val state by viewModel.state.collectAsState()
     val exercise = state.currentExercise
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val haptics = LocalHapticFeedback.current
 
-    AppScaffold(title = state.dayName.ifBlank { "Workout" }, onBack = onBack) { padding ->
+    val lastSaved = state.lastSaved
+    // Keep the last value so the banner can still render while fading out.
+    var fadingBannerInfo by remember { mutableStateOf<SavedSetInfo?>(null) }
+    val bannerInfo = lastSaved ?: fadingBannerInfo
+    LaunchedEffect(lastSaved?.id) {
+        if (lastSaved == null) return@LaunchedEffect
+        fadingBannerInfo = lastSaved
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        delay(2000)
+        viewModel.clearSavedIndicator(lastSaved.id)
+    }
+
+    val submitSet = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        viewModel.completeSet()
+    }
+
+    AppScaffold(
+        title = state.dayName.ifBlank { "Workout" },
+        onBack = onBack,
+        showBackground = false,
+    ) { padding ->
         ScreenPadding(padding) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (state.finished) {
-                    Text("Workout saved!", style = MaterialTheme.typography.headlineSmall)
-                    Button(
-                        onClick = onBack,
-                        modifier = Modifier.padding(top = 24.dp),
-                    ) {
-                        Text("Done")
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (state.finished) {
+                        Text("Workout saved!", style = MaterialTheme.typography.headlineSmall)
+                        Button(
+                            onClick = onBack,
+                            modifier = Modifier.padding(top = 24.dp),
+                        ) {
+                            Text("Done")
+                        }
+                    } else if (exercise == null) {
+                        Text("No exercises in this day.")
+                        Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) {
+                            Text("Back")
+                        }
+                    } else {
+                        Text(
+                            "Set ${state.setNumber} of ${exercise.sets}",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            exercise.name,
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.padding(vertical = 16.dp),
+                        )
+                        Text("Target: ${exercise.reps} reps")
+                        val next = state.nextExercise
+                        if (state.isLastSetOfExercise && next != null) {
+                            Text(
+                                "Last set · Next: ${next.name}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        OutlinedTextField(
+                            value = state.weightInput,
+                            onValueChange = viewModel::onWeightChange,
+                            label = { Text("Weight (kg)") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    focusManager.clearFocus()
+                                    keyboard?.hide()
+                                },
+                            ),
+                        )
+                        Button(
+                            onClick = submitSet,
+                            enabled = state.weightInput.isNotBlank(),
+                        ) {
+                            Text("Complete set")
+                        }
                     }
-                } else if (exercise == null) {
-                    Text("No exercises in this day.")
-                    Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) {
-                        Text("Back")
-                    }
-                } else {
-                    Text(
-                        "Set ${state.setNumber} of ${exercise.sets}",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        exercise.name,
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(vertical = 16.dp),
-                    )
-                    Text("Target: ${exercise.reps} reps")
-                    OutlinedTextField(
-                        value = state.weightInput,
-                        onValueChange = viewModel::onWeightChange,
-                        label = { Text("Weight (kg)") },
+                    // Fixed-height slot so the banner doesn't shift the layout.
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                        singleLine = true,
-                    )
-                    Button(
-                        onClick = { viewModel.completeSet() },
-                        enabled = state.weightInput.isNotBlank(),
+                            .padding(top = 16.dp)
+                            .height(40.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text("Complete set")
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = lastSaved != null,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            bannerInfo?.let { info ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = SessionContinueGreen,
+                                    )
+                                    Text(
+                                        "Set ${info.setNumber} saved · ${formatWeight(info.weightKg)} kg",
+                                        color = SessionContinueGreen,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
+                SessionProgressBar(progress = state.progress)
             }
         }
     }
