@@ -55,3 +55,57 @@ data class IntervalExercise(
     /** When null, the day's default round duration is used. */
     val durationSeconds: Int? = null,
 )
+
+/**
+ * A finished (or stopped) interval workout. Names are copied in so the history stays
+ * readable after the program or day is renamed or deleted.
+ */
+@Entity(tableName = "interval_sessions")
+data class IntervalSession(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dayId: Long,
+    val programName: String,
+    val dayName: String,
+    val startedAtEpochMs: Long,
+    val completedAtEpochMs: Long,
+    val stoppedEarly: Boolean,
+)
+
+/** One exercise or rest phase as it actually happened. */
+@Entity(
+    tableName = "interval_session_phases",
+    foreignKeys = [
+        ForeignKey(
+            entity = IntervalSession::class,
+            parentColumns = ["id"],
+            childColumns = ["sessionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("sessionId")],
+)
+data class IntervalSessionPhase(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionId: Long,
+    val position: Int,
+    /** An [com.gymhelper.app.interval.IntervalPhaseKind] name. */
+    val kind: String,
+    val label: String,
+    val plannedSeconds: Int,
+    /** Seconds the timer actually ran; less than planned if skipped or stopped. */
+    val activeSeconds: Int,
+    val pausedMs: Long,
+    val pauseCount: Int,
+)
+
+/** One row of the history list. */
+data class IntervalSessionSummary(
+    val id: Long,
+    val programName: String,
+    val dayName: String,
+    val startedAtEpochMs: Long,
+    val completedAtEpochMs: Long,
+    val stoppedEarly: Boolean,
+    val exerciseCount: Int,
+    val pausedMs: Long,
+)

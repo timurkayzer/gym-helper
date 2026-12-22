@@ -144,10 +144,37 @@ class GymRepository(
         }
     }
 
+    /** Saves a finished weight workout and returns its id. */
     suspend fun saveWeightSession(
-        dayId: Long,
-        completedAtEpochMs: Long,
+        session: WeightSession,
         sets: List<WeightSessionSet>,
         exerciseLastWeights: Map<Long, Double>,
-    ) = weightDao.saveSession(dayId, completedAtEpochMs, sets, exerciseLastWeights)
+    ): Long = weightDao.saveSession(session, sets, exerciseLastWeights)
+
+    /** Saves a finished or stopped interval workout and returns its id. */
+    suspend fun saveIntervalSession(
+        session: IntervalSession,
+        phases: List<IntervalSessionPhase>,
+    ): Long = intervalDao.saveSession(session, phases)
+
+    fun observeWeightSessionSummaries(): Flow<List<WeightSessionSummary>> =
+        weightDao.observeSessionSummaries()
+
+    fun observeIntervalSessionSummaries(): Flow<List<IntervalSessionSummary>> =
+        intervalDao.observeSessionSummaries()
+
+    suspend fun getWeightSession(sessionId: Long) = weightDao.getSession(sessionId)
+
+    suspend fun getWeightSessionSets(sessionId: Long) = weightDao.getSessionSets(sessionId)
+
+    /** For each exercise in [sets], the heaviest set from the last earlier workout that had it. */
+    suspend fun previousTopWeights(session: WeightSession, sets: List<WeightSessionSet>): Map<Long, Double> =
+        sets.map { it.exerciseId }.distinct().mapNotNull { exerciseId ->
+            weightDao.previousTopWeight(exerciseId, session.completedAtEpochMs, session.id)
+                ?.let { exerciseId to it }
+        }.toMap()
+
+    suspend fun getIntervalSession(sessionId: Long) = intervalDao.getSession(sessionId)
+
+    suspend fun getIntervalSessionPhases(sessionId: Long) = intervalDao.getSessionPhases(sessionId)
 }

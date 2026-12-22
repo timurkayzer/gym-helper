@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gymhelper.app.GymHelperApp
+import com.gymhelper.app.data.IntervalDay
+import com.gymhelper.app.data.IntervalSession
+import com.gymhelper.app.data.IntervalSessionPhase
 import com.gymhelper.app.util.GongPlayer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,6 +21,7 @@ import kotlinx.coroutines.launch
 class IntervalSessionViewModel(
     application: Application,
     private val dayId: Long,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : AndroidViewModel(application) {
 
     private val repository = (application as GymHelperApp).repository
@@ -27,6 +31,9 @@ class IntervalSessionViewModel(
     val state: StateFlow<IntervalSessionState> = _state.asStateFlow()
 
     private var tickerJob: Job? = null
+    private var day: IntervalDay? = null
+    private var programName: String = ""
+    private var saving = false
 
     init {
         viewModelScope.launch {
@@ -38,6 +45,8 @@ class IntervalSessionViewModel(
                 )
                 return@launch
             }
+            this@IntervalSessionViewModel.day = day
+            programName = repository.getIntervalProgram(day.programId)?.name.orEmpty()
             val phases = buildIntervalPhases(
                 exercises = exercises.map { exercise ->
                     IntervalExercisePhaseInput(
@@ -60,24 +69,26 @@ class IntervalSessionViewModel(
 
     fun start() {
         if (_state.value.isRunning || _state.value.isFinished) return
-        _state.update { it.copy(isRunning = true, isPaused = false, sessionStarted = true) }
+        _state.update { it.started(clock()) }
         startTicker()
     }
 
     fun pause() {
-        _state.update { it.copy(isPaused = true) }
+        _state.update { it.paused(clock()) }
         tickerJob?.cancel()
     }
 
     fun resume() {
         if (_state.value.isFinished) return
-        _state.update { it.copy(isPaused = false, isRunning = true) }
+        _state.update { it.resumed(clock()) }
         startTicker()
     }
 
+    /** Ends the workout early; it is still saved to history. */
     fun stop() {
         tickerJob?.cancel()
-        _state.update { it.stopped() }
+        _state.update { it.stopped(clock()) }
+        saveIfFinished()
     }
 
     fun abandon() {
@@ -88,13 +99,14 @@ class IntervalSessionViewModel(
     fun skipToNextPhase() {
         if (!_state.value.canSkipPhase) return
         tickerJob?.cancel()
-        advancePhase()
-        val snapshot = _state.value
-        if (snapshot.isFinished) {
-            _state.update { it.copy(isRunning = false, isPaused = false) }
+        gongPlayer.playGong()
+        val next = _state.value.skipped(clock())
+        _state.value = next
+        if (next.isFinished) {
+            gongPlayer.playGong()
+            saveIfFinished()
             return
         }
-        _state.update { it.copy(isPaused = false, isRunning = true) }
         startTicker()
     }
 
@@ -108,7 +120,7 @@ class IntervalSessionViewModel(
                 val current = _state.value
                 if (current.isPaused || !current.isRunning) break
                 if (current.secondsRemaining > 1) {
-                    _state.update { it.ticked() }
+                    _state.update { it.ticked(clock()) }
                 } else {
                     advancePhase()
                 }
@@ -122,11 +134,33 @@ class IntervalSessionViewModel(
         if (phase != null && phase.kind != IntervalPhaseKind.FINISHED) {
             gongPlayer.playGong()
         }
-        val next = current.advancedToNextPhase()
+        val next = current.advancedToNextPhase(clock())
         _state.value = next
         if (next.currentPhaseIndex != current.currentPhaseIndex && next.isFinished) {
             gongPlayer.playGong()
             tickerJob?.cancel()
+            saveIfFinished()
+        }
+    }
+
+    private fun saveIfFinished() {
+        val snapshot = _state.value
+        val day = day ?: return
+        if (!snapshot.isFinished || !snapshot.sessionStarted || snapshot.savedSessionId != null || saving) return
+        saving = true
+        viewModelScope.launch {
+            val id = repository.saveIntervalSession(
+                session = IntervalSession(
+                    dayId = day.id,
+                    programName = programName,
+                    dayName = day.name,
+                    startedAtEpochMs = snapshot.startedAtMs ?: clock(),
+                    completedAtEpochMs = snapshot.endedAtMs ?: clock(),
+                    stoppedEarly = snapshot.stoppedEarly,
+                ),
+                phases = snapshot.records.toSessionPhases(),
+            )
+            _state.update { it.copy(savedSessionId = id) }
         }
     }
 
@@ -135,6 +169,21 @@ class IntervalSessionViewModel(
         super.onCleared()
     }
 }
+
+/** Converts recorded phases to rows for saving; the session id is filled in on insert. */
+fun List<IntervalPhaseRecord>.toSessionPhases(): List<IntervalSessionPhase> =
+    mapIndexed { index, record ->
+        IntervalSessionPhase(
+            sessionId = 0,
+            position = index,
+            kind = record.kind.name,
+            label = record.label,
+            plannedSeconds = record.plannedSeconds,
+            activeSeconds = record.activeSeconds,
+            pausedMs = record.pausedMs,
+            pauseCount = record.pauseCount,
+        )
+    }
 
 class IntervalSessionViewModelFactory(
     private val application: Application,

@@ -502,6 +502,7 @@ private fun WeightExerciseDialog(
 fun WeightSessionScreen(
     dayId: Long,
     onBack: () -> Unit,
+    onFinished: (sessionId: Long) -> Unit,
 ) {
     val context = LocalContext.current
     val viewModel: WeightSessionViewModel = viewModel(
@@ -523,6 +524,11 @@ fun WeightSessionScreen(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         delay(2000)
         viewModel.clearSavedIndicator(lastSaved.id)
+    }
+
+    // Once the finished workout is saved, show its summary.
+    LaunchedEffect(state.savedSessionId) {
+        state.savedSessionId?.let(onFinished)
     }
 
     val submitSet = {
@@ -547,13 +553,7 @@ fun WeightSessionScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     if (state.finished) {
-                        Text("Workout saved!", style = MaterialTheme.typography.headlineSmall)
-                        Button(
-                            onClick = onBack,
-                            modifier = Modifier.padding(top = 24.dp),
-                        ) {
-                            Text("Done")
-                        }
+                        Text("Saving…", style = MaterialTheme.typography.headlineSmall)
                     } else if (exercise == null) {
                         Text("No exercises in this day.")
                         Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) {

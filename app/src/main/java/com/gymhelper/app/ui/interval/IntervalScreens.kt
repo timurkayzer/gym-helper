@@ -490,6 +490,7 @@ fun IntervalDayEditScreen(
 fun IntervalSessionScreen(
     dayId: Long,
     onBack: () -> Unit,
+    onFinished: (sessionId: Long) -> Unit,
 ) {
     val context = LocalContext.current
     val viewModel: IntervalSessionViewModel = viewModel(
@@ -510,6 +511,11 @@ fun IntervalSessionScreen(
     }
     BackHandler(enabled = !state.blockNavigationBack) {
         leaveSession()
+    }
+
+    // Once the finished (or stopped) workout is saved, show its summary.
+    LaunchedEffect(state.savedSessionId) {
+        state.savedSessionId?.let(onFinished)
     }
 
     val ticking = state.isRunning && !state.isPaused
@@ -623,13 +629,12 @@ fun IntervalSessionScreen(
                         }
                         if (state.sessionStarted && !state.isFinished) {
                             HoldToStopButton(
-                                onStop = {
-                                    viewModel.stop()
-                                    onBack()
-                                },
+                                onStop = { viewModel.stop() },
                             )
                         }
-                        if (state.isFinished) {
+                        if (state.isFinished && state.sessionStarted) {
+                            Text("Saving…", style = MaterialTheme.typography.titleMedium)
+                        } else if (state.isFinished) {
                             SessionActionButton(
                                 text = "Done",
                                 containerColor = SessionContinueGreen,

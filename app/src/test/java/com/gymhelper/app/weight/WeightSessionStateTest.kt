@@ -28,7 +28,20 @@ class WeightSessionStateTest {
         val next = start.complete()
         assertEquals(0, next.exerciseIndex)
         assertEquals(2, next.setNumber)
-        assertEquals(listOf(WeightSessionSet(sessionId = 0, exerciseId = 1, setNumber = 1, weightKg = 60.0)), next.loggedSets)
+        assertEquals(
+            listOf(
+                WeightSessionSet(
+                    sessionId = 0,
+                    exerciseId = 1,
+                    exerciseName = "Bench",
+                    exercisePosition = 0,
+                    reps = 8,
+                    setNumber = 1,
+                    weightKg = 60.0,
+                ),
+            ),
+            next.loggedSets,
+        )
         assertFalse(next.finished)
     }
 
@@ -39,6 +52,15 @@ class WeightSessionStateTest {
         assertEquals(1, next.setNumber)
         assertEquals("42.5", next.weightInput)
         assertEquals(2, next.loggedSets.size)
+    }
+
+    @Test
+    fun `sets of the second exercise record its name and position`() {
+        val onRow = start.complete(1).complete(2).copy(weightInput = "45")
+        val set = onRow.complete(3).loggedSets.last()
+        assertEquals("Row", set.exerciseName)
+        assertEquals(1, set.exercisePosition)
+        assertEquals(10, set.reps)
     }
 
     @Test

@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +22,7 @@ import com.gymhelper.app.ui.components.ScreenBackground
 fun HomeScreen(
     onIntervalTraining: () -> Unit,
     onWeightTraining: () -> Unit,
+    onHistory: () -> Unit,
 ) = ScreenBackground {
     Column(
         modifier = Modifier
@@ -47,6 +52,15 @@ fun HomeScreen(
                 .padding(vertical = 8.dp),
         ) {
             Text("Weight training")
+        }
+        OutlinedButton(
+            onClick = onHistory,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+        ) {
+            Icon(Icons.Default.History, contentDescription = null)
+            Text("History", modifier = Modifier.padding(start = 8.dp))
         }
     }
 }

@@ -14,6 +14,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.gymhelper.app.ui.history.HistoryScreen
+import com.gymhelper.app.ui.history.IntervalHistoryDetailScreen
+import com.gymhelper.app.ui.history.WeightHistoryDetailScreen
 import com.gymhelper.app.ui.home.HomeScreen
 import com.gymhelper.app.ui.interval.IntervalDayEditScreen
 import com.gymhelper.app.ui.interval.IntervalProgramDetailScreen
@@ -34,6 +37,7 @@ fun GymHelperNavHost() {
             HomeScreen(
                 onIntervalTraining = { navController.navigate(NavRoutes.IntervalPrograms) },
                 onWeightTraining = { navController.navigate(NavRoutes.WeightPrograms) },
+                onHistory = { navController.navigate(NavRoutes.History) },
             )
         }
         composable(NavRoutes.IntervalPrograms) {
@@ -66,7 +70,16 @@ fun GymHelperNavHost() {
             arguments = listOf(navArgument("dayId") { type = NavType.LongType }),
         ) { entry ->
             val dayId = entry.arguments?.getLong("dayId") ?: return@composable
-            IntervalSessionScreen(dayId = dayId, onBack = { navController.popBackStack() })
+            IntervalSessionScreen(
+                dayId = dayId,
+                onBack = { navController.popBackStack() },
+                onFinished = { sessionId ->
+                    // Replace the session with its summary, so Back returns to the days list.
+                    navController.navigate(NavRoutes.intervalHistoryDetail(sessionId)) {
+                        popUpTo(NavRoutes.IntervalSession) { inclusive = true }
+                    }
+                },
+            )
         }
         composable(NavRoutes.WeightPrograms) {
             WeightProgramsScreen(
@@ -98,7 +111,36 @@ fun GymHelperNavHost() {
             arguments = listOf(navArgument("dayId") { type = NavType.LongType }),
         ) { entry ->
             val dayId = entry.arguments?.getLong("dayId") ?: return@composable
-            WeightSessionScreen(dayId = dayId, onBack = { navController.popBackStack() })
+            WeightSessionScreen(
+                dayId = dayId,
+                onBack = { navController.popBackStack() },
+                onFinished = { sessionId ->
+                    navController.navigate(NavRoutes.weightHistoryDetail(sessionId)) {
+                        popUpTo(NavRoutes.WeightSession) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(NavRoutes.History) {
+            HistoryScreen(
+                onBack = { navController.popBackStack() },
+                onOpenWeight = { navController.navigate(NavRoutes.weightHistoryDetail(it)) },
+                onOpenInterval = { navController.navigate(NavRoutes.intervalHistoryDetail(it)) },
+            )
+        }
+        composable(
+            route = NavRoutes.WeightHistoryDetail,
+            arguments = listOf(navArgument("sessionId") { type = NavType.LongType }),
+        ) { entry ->
+            val sessionId = entry.arguments?.getLong("sessionId") ?: return@composable
+            WeightHistoryDetailScreen(sessionId = sessionId, onBack = { navController.popBackStack() })
+        }
+        composable(
+            route = NavRoutes.IntervalHistoryDetail,
+            arguments = listOf(navArgument("sessionId") { type = NavType.LongType }),
+        ) { entry ->
+            val sessionId = entry.arguments?.getLong("sessionId") ?: return@composable
+            IntervalHistoryDetailScreen(sessionId = sessionId, onBack = { navController.popBackStack() })
         }
     }
 }

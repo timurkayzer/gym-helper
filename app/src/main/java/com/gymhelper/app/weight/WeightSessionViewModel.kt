@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gymhelper.app.GymHelperApp
 import com.gymhelper.app.data.WeightExercise
+import com.gymhelper.app.data.WeightSession
 import com.gymhelper.app.data.WeightSessionSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,8 @@ data class SavedSetInfo(
 data class WeightSessionUiState(
     val dayId: Long = 0,
     val dayName: String = "",
+    val programName: String = "",
+    val startedAtMs: Long? = null,
     val exercises: List<WeightExercise> = emptyList(),
     val exerciseIndex: Int = 0,
     val setNumber: Int = 1,
@@ -31,6 +34,8 @@ data class WeightSessionUiState(
     val finished: Boolean = false,
     val saving: Boolean = false,
     val lastSaved: SavedSetInfo? = null,
+    /** Set once the finished workout has been saved to history. */
+    val savedSessionId: Long? = null,
 ) {
     val currentExercise: WeightExercise? = exercises.getOrNull(exerciseIndex)
 
@@ -66,6 +71,9 @@ fun WeightSessionUiState.withCompletedSet(savedId: Long): WeightSessionUiState? 
     val updatedSets = loggedSets + WeightSessionSet(
         sessionId = 0,
         exerciseId = exercise.id,
+        exerciseName = exercise.name,
+        exercisePosition = exerciseIndex,
+        reps = exercise.reps,
         setNumber = setNumber,
         weightKg = weight,
     )
@@ -97,9 +105,11 @@ fun lastWeightsByExercise(sets: List<WeightSessionSet>): Map<Long, Double> =
 class WeightSessionViewModel(
     application: Application,
     private val dayId: Long,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : AndroidViewModel(application) {
 
     private val repository = (application as GymHelperApp).repository
+    private val startedAtMs = clock()
 
     private val _state = MutableStateFlow(WeightSessionUiState(dayId = dayId))
     val state: StateFlow<WeightSessionUiState> = _state.asStateFlow()
@@ -111,9 +121,12 @@ class WeightSessionViewModel(
             val day = repository.getWeightDay(dayId)
             val exercises = repository.getWeightExercises(dayId)
             val first = exercises.firstOrNull()
+            val program = day?.let { repository.getWeightProgram(it.programId) }
             _state.value = WeightSessionUiState(
                 dayId = dayId,
                 dayName = day?.name ?: "",
+                programName = program?.name.orEmpty(),
+                startedAtMs = startedAtMs,
                 exercises = exercises,
                 weightInput = formatWeight(first?.lastWeightKg),
             )
@@ -136,19 +149,23 @@ class WeightSessionViewModel(
     }
 
     private fun persistSession(sets: List<WeightSessionSet>) {
+        val snapshot = _state.value
         viewModelScope.launch {
             _state.update { it.copy(saving = true) }
-            val lastWeights = lastWeightsByExercise(sets)
-            repository.saveWeightSession(
-                dayId = dayId,
-                completedAtEpochMs = System.currentTimeMillis(),
+            val id = repository.saveWeightSession(
+                session = WeightSession(
+                    dayId = dayId,
+                    programName = snapshot.programName,
+                    dayName = snapshot.dayName,
+                    startedAtEpochMs = snapshot.startedAtMs,
+                    completedAtEpochMs = clock(),
+                ),
                 sets = sets,
-                exerciseLastWeights = lastWeights,
+                exerciseLastWeights = lastWeightsByExercise(sets),
             )
-            _state.update { it.copy(saving = false) }
+            _state.update { it.copy(saving = false, savedSessionId = id) }
         }
     }
-
 }
 
 fun formatWeight(weight: Double?): String {
