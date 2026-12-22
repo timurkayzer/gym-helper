@@ -12,10 +12,16 @@ object NavRoutes {
     const val WeightDayEdit = "weight/day/{dayId}/edit"
     const val WeightSession = "weight/session/{dayId}"
 
+    const val History = "history"
+    const val WeightHistoryDetail = "history/weight/{sessionId}"
+    const val IntervalHistoryDetail = "history/interval/{sessionId}"
+
     fun intervalProgram(programId: Long) = "interval/program/$programId"
     fun intervalDayEdit(dayId: Long) = "interval/day/$dayId/edit"
     fun intervalSession(dayId: Long) = "interval/session/$dayId"
     fun weightProgram(programId: Long) = "weight/program/$programId"
     fun weightDayEdit(dayId: Long) = "weight/day/$dayId/edit"
     fun weightSession(dayId: Long) = "weight/session/$dayId"
+    fun weightHistoryDetail(sessionId: Long) = "history/weight/$sessionId"
+    fun intervalHistoryDetail(sessionId: Long) = "history/interval/$sessionId"
 }

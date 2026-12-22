@@ -13,6 +13,17 @@ data class IntervalPhase(
     val durationSeconds: Int,
 )
 
+/** What actually happened in one exercise or rest phase. */
+data class IntervalPhaseRecord(
+    val kind: IntervalPhaseKind,
+    val label: String,
+    val plannedSeconds: Int,
+    /** Seconds the timer ran; less than planned if the phase was skipped or stopped. */
+    val activeSeconds: Int,
+    val pausedMs: Long,
+    val pauseCount: Int,
+)
+
 data class IntervalSessionState(
     val phases: List<IntervalPhase> = emptyList(),
     val currentPhaseIndex: Int = 0,
@@ -20,6 +31,18 @@ data class IntervalSessionState(
     val isPaused: Boolean = false,
     val isRunning: Boolean = false,
     val sessionStarted: Boolean = false,
+    val startedAtMs: Long? = null,
+    val endedAtMs: Long? = null,
+    val stoppedEarly: Boolean = false,
+    /** When the current pause began, if paused. */
+    val pausedAtMs: Long? = null,
+    /** Pause time and count in the current phase, not counting an ongoing pause. */
+    val phasePausedMs: Long = 0,
+    val phasePauseCount: Int = 0,
+    /** Phases already done, in order. */
+    val records: List<IntervalPhaseRecord> = emptyList(),
+    /** Set once the workout has been saved to history. */
+    val savedSessionId: Long? = null,
 ) {
     val currentPhase: IntervalPhase? = phases.getOrNull(currentPhaseIndex)
     val isFinished: Boolean = currentPhase?.kind == IntervalPhaseKind.FINISHED
@@ -70,29 +93,101 @@ data class IntervalSessionState(
         }
 }
 
-/** Moves to the next phase, or stops if there is none. */
-fun IntervalSessionState.advancedToNextPhase(): IntervalSessionState {
+fun IntervalSessionState.started(nowMs: Long): IntervalSessionState =
+    if (sessionStarted || isFinished) {
+        this
+    } else {
+        copy(isRunning = true, isPaused = false, sessionStarted = true, startedAtMs = nowMs)
+    }
+
+fun IntervalSessionState.paused(nowMs: Long): IntervalSessionState =
+    if (isPaused || isFinished || !sessionStarted) {
+        this
+    } else {
+        copy(isPaused = true, pausedAtMs = nowMs, phasePauseCount = phasePauseCount + 1)
+    }
+
+fun IntervalSessionState.resumed(nowMs: Long): IntervalSessionState =
+    if (isFinished) this else closePause(nowMs).copy(isPaused = false, isRunning = true)
+
+/** Ends an ongoing pause, adding its length to the current phase. */
+private fun IntervalSessionState.closePause(nowMs: Long): IntervalSessionState {
+    val since = pausedAtMs ?: return this
+    return copy(phasePausedMs = phasePausedMs + (nowMs - since).coerceAtLeast(0), pausedAtMs = null)
+}
+
+/** Adds the current phase to [IntervalSessionState.records] and resets the per-phase pause counters. */
+private fun IntervalSessionState.withCurrentPhaseRecorded(nowMs: Long, activeSeconds: Int): IntervalSessionState {
+    val closed = closePause(nowMs)
+    val phase = currentPhase
+    val record = phase
+        ?.takeIf { it.kind != IntervalPhaseKind.FINISHED }
+        ?.takeIf { it.durationSeconds > 0 || activeSeconds > 0 || closed.phasePausedMs > 0 }
+        ?.let {
+            IntervalPhaseRecord(
+                kind = it.kind,
+                label = it.label,
+                plannedSeconds = it.durationSeconds,
+                activeSeconds = activeSeconds.coerceIn(0, it.durationSeconds),
+                pausedMs = closed.phasePausedMs,
+                pauseCount = closed.phasePauseCount,
+            )
+        }
+    return closed.copy(
+        records = if (record != null) closed.records + record else closed.records,
+        phasePausedMs = 0,
+        phasePauseCount = 0,
+    )
+}
+
+private val IntervalSessionState.secondsDoneInPhase: Int
+    get() = ((currentPhase?.durationSeconds ?: 0) - secondsRemaining).coerceAtLeast(0)
+
+/**
+ * Records the current phase and moves to the next one, or stops if there is none.
+ * [activeSeconds] defaults to the full phase, for when its time ran out.
+ */
+fun IntervalSessionState.advancedToNextPhase(
+    nowMs: Long,
+    activeSeconds: Int = currentPhase?.durationSeconds ?: 0,
+): IntervalSessionState {
     val nextIndex = currentPhaseIndex + 1
     val next = phases.getOrNull(nextIndex)
         ?: return copy(isRunning = false, secondsRemaining = 0)
-    return copy(
+    val recorded = withCurrentPhaseRecorded(nowMs, activeSeconds)
+    val finished = next.kind == IntervalPhaseKind.FINISHED
+    return recorded.copy(
         currentPhaseIndex = nextIndex,
         secondsRemaining = next.durationSeconds,
-        isRunning = next.kind != IntervalPhaseKind.FINISHED,
+        isRunning = !finished,
+        endedAtMs = if (finished) nowMs else recorded.endedAtMs,
     )
 }
 
 /** One second passes: count down, or move on when the last second of the phase ends. */
-fun IntervalSessionState.ticked(): IntervalSessionState =
-    if (secondsRemaining > 1) copy(secondsRemaining = secondsRemaining - 1) else advancedToNextPhase()
+fun IntervalSessionState.ticked(nowMs: Long): IntervalSessionState =
+    if (secondsRemaining > 1) copy(secondsRemaining = secondsRemaining - 1) else advancedToNextPhase(nowMs)
 
-/** The user stopped the workout: jump to the final phase. */
-fun IntervalSessionState.stopped(): IntervalSessionState = copy(
-    isRunning = false,
-    isPaused = false,
-    currentPhaseIndex = phases.lastIndex,
-    secondsRemaining = 0,
-)
+/** The user tapped Continue: end this phase early and carry on, unpaused. */
+fun IntervalSessionState.skipped(nowMs: Long): IntervalSessionState {
+    if (!canSkipPhase) return this
+    val next = advancedToNextPhase(nowMs, activeSeconds = secondsDoneInPhase)
+    return next.copy(isPaused = false, isRunning = !next.isFinished)
+}
+
+/** The user stopped the workout: record what was done and jump to the final phase. */
+fun IntervalSessionState.stopped(nowMs: Long): IntervalSessionState {
+    if (isFinished) return copy(isRunning = false, isPaused = false)
+    val recorded = if (sessionStarted) withCurrentPhaseRecorded(nowMs, secondsDoneInPhase) else this
+    return recorded.copy(
+        isRunning = false,
+        isPaused = false,
+        currentPhaseIndex = phases.lastIndex,
+        secondsRemaining = 0,
+        stoppedEarly = sessionStarted,
+        endedAtMs = nowMs,
+    )
+}
 
 data class IntervalExercisePhaseInput(
     val name: String,

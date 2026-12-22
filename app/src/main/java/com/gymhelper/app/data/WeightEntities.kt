@@ -53,21 +53,18 @@ data class WeightExercise(
     val lastWeightKg: Double? = null,
 )
 
-@Entity(
-    tableName = "weight_sessions",
-    foreignKeys = [
-        ForeignKey(
-            entity = WeightDay::class,
-            parentColumns = ["id"],
-            childColumns = ["dayId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [Index("dayId")],
-)
+/**
+ * A finished weight workout. Program, day and exercise names are copied in so the
+ * history stays readable after they are renamed or deleted, so there is no foreign
+ * key to the day.
+ */
+@Entity(tableName = "weight_sessions")
 data class WeightSession(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val dayId: Long,
+    @ColumnInfo(defaultValue = "''") val programName: String = "",
+    @ColumnInfo(defaultValue = "''") val dayName: String = "",
+    val startedAtEpochMs: Long? = null,
     val completedAtEpochMs: Long,
 )
 
@@ -80,19 +77,29 @@ data class WeightSession(
             childColumns = ["sessionId"],
             onDelete = ForeignKey.CASCADE,
         ),
-        ForeignKey(
-            entity = WeightExercise::class,
-            parentColumns = ["id"],
-            childColumns = ["exerciseId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
     ],
     indices = [Index("sessionId"), Index("exerciseId")],
 )
 data class WeightSessionSet(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val sessionId: Long,
+    /** The exercise's id at the time; it may no longer exist. */
     val exerciseId: Long,
+    @ColumnInfo(defaultValue = "''") val exerciseName: String = "",
+    /** The exercise's position within the workout, for ordering. */
+    @ColumnInfo(defaultValue = "0") val exercisePosition: Int = 0,
+    val reps: Int? = null,
     val setNumber: Int,
     val weightKg: Double,
+)
+
+/** One row of the history list. */
+data class WeightSessionSummary(
+    val id: Long,
+    val programName: String,
+    val dayName: String,
+    val startedAtEpochMs: Long?,
+    val completedAtEpochMs: Long,
+    val exerciseCount: Int,
+    val setCount: Int,
 )

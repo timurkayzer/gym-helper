@@ -81,14 +81,14 @@ class IntervalSessionStateTest {
 
     @Test
     fun `tick counts down within a phase`() {
-        val next = stateAt(0, secondsRemaining = 7).ticked()
+        val next = stateAt(0, secondsRemaining = 7).ticked(0)
         assertEquals(0, next.currentPhaseIndex)
         assertEquals(6, next.secondsRemaining)
     }
 
     @Test
     fun `tick on the last second moves to the next phase`() {
-        val next = stateAt(0, secondsRemaining = 1).ticked()
+        val next = stateAt(0, secondsRemaining = 1).ticked(0)
         assertEquals(1, next.currentPhaseIndex)
         assertEquals(5, next.secondsRemaining)
         assertTrue(next.isRunning)
@@ -96,7 +96,7 @@ class IntervalSessionStateTest {
 
     @Test
     fun `advancing into the finished phase stops running`() {
-        val next = stateAt(phases.lastIndex - 1).advancedToNextPhase()
+        val next = stateAt(phases.lastIndex - 1).advancedToNextPhase(0)
         assertTrue(next.isFinished)
         assertFalse(next.isRunning)
         assertEquals(1f, next.overallProgress, 0.0001f)
@@ -104,14 +104,14 @@ class IntervalSessionStateTest {
 
     @Test
     fun `advancing past the end stops without moving`() {
-        val next = stateAt(phases.lastIndex).advancedToNextPhase()
+        val next = stateAt(phases.lastIndex).advancedToNextPhase(0)
         assertEquals(phases.lastIndex, next.currentPhaseIndex)
         assertFalse(next.isRunning)
     }
 
     @Test
     fun `stopping jumps to finished with a full progress bar`() {
-        val stopped = stateAt(2, secondsRemaining = 3).copy(isPaused = true).stopped()
+        val stopped = stateAt(2, secondsRemaining = 3).copy(isPaused = true).stopped(0)
         assertTrue(stopped.isFinished)
         assertFalse(stopped.isRunning)
         assertFalse(stopped.isPaused)

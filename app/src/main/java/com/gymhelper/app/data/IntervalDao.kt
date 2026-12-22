@@ -71,4 +71,37 @@ interface IntervalDao {
             updateExercise(exercise.copy(sortOrder = index))
         }
     }
+
+    @Insert
+    suspend fun insertSession(session: IntervalSession): Long
+
+    @Insert
+    suspend fun insertSessionPhases(phases: List<IntervalSessionPhase>)
+
+    /** Saves a workout with its phases and returns its id. */
+    @Transaction
+    suspend fun saveSession(session: IntervalSession, phases: List<IntervalSessionPhase>): Long {
+        val sessionId = insertSession(session)
+        insertSessionPhases(phases.map { it.copy(sessionId = sessionId) })
+        return sessionId
+    }
+
+    @Query(
+        """
+        SELECT s.id, s.programName, s.dayName, s.startedAtEpochMs, s.completedAtEpochMs, s.stoppedEarly,
+            COALESCE(SUM(CASE WHEN p.kind = 'EXERCISE' THEN 1 ELSE 0 END), 0) AS exerciseCount,
+            COALESCE(SUM(p.pausedMs), 0) AS pausedMs
+        FROM interval_sessions s
+        LEFT JOIN interval_session_phases p ON p.sessionId = s.id
+        GROUP BY s.id
+        ORDER BY s.completedAtEpochMs DESC, s.id DESC
+        """,
+    )
+    fun observeSessionSummaries(): Flow<List<IntervalSessionSummary>>
+
+    @Query("SELECT * FROM interval_sessions WHERE id = :sessionId")
+    suspend fun getSession(sessionId: Long): IntervalSession?
+
+    @Query("SELECT * FROM interval_session_phases WHERE sessionId = :sessionId ORDER BY position")
+    suspend fun getSessionPhases(sessionId: Long): List<IntervalSessionPhase>
 }

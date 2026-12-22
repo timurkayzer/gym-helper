@@ -88,16 +88,14 @@ interface WeightDao {
     )
     suspend fun getLatestWeightForExercise(exerciseId: Long): Double?
 
+    /** Saves a finished workout with its sets, updates suggested weights, returns its id. */
     @Transaction
     suspend fun saveSession(
-        dayId: Long,
-        completedAtEpochMs: Long,
+        session: WeightSession,
         sets: List<WeightSessionSet>,
         exerciseLastWeights: Map<Long, Double>,
-    ) {
-        val sessionId = insertSession(
-            WeightSession(dayId = dayId, completedAtEpochMs = completedAtEpochMs),
-        )
+    ): Long {
+        val sessionId = insertSession(session)
         insertSessionSets(sets.map { it.copy(sessionId = sessionId) })
         exerciseLastWeights.forEach { (exerciseId, weight) ->
             val exercise = getExercise(exerciseId)
@@ -105,7 +103,46 @@ interface WeightDao {
                 updateExercise(exercise.copy(lastWeightKg = weight))
             }
         }
+        return sessionId
     }
+
+    @Query(
+        """
+        SELECT s.id, s.programName, s.dayName, s.startedAtEpochMs, s.completedAtEpochMs,
+            COUNT(DISTINCT ss.exerciseId) AS exerciseCount, COUNT(ss.id) AS setCount
+        FROM weight_sessions s
+        LEFT JOIN weight_session_sets ss ON ss.sessionId = s.id
+        GROUP BY s.id
+        ORDER BY s.completedAtEpochMs DESC, s.id DESC
+        """,
+    )
+    fun observeSessionSummaries(): Flow<List<WeightSessionSummary>>
+
+    @Query("SELECT * FROM weight_sessions WHERE id = :sessionId")
+    suspend fun getSession(sessionId: Long): WeightSession?
+
+    @Query("SELECT * FROM weight_session_sets WHERE sessionId = :sessionId ORDER BY exercisePosition, exerciseId, setNumber")
+    suspend fun getSessionSets(sessionId: Long): List<WeightSessionSet>
+
+    /**
+     * The heaviest set of [exerciseId] in the latest workout before the given one
+     * (by completion time, then id), or null if it was never done before.
+     */
+    @Query(
+        """
+        SELECT MAX(weightKg) FROM weight_session_sets
+        WHERE exerciseId = :exerciseId AND sessionId = (
+            SELECT s.id FROM weight_sessions s
+            JOIN weight_session_sets x ON x.sessionId = s.id
+            WHERE x.exerciseId = :exerciseId
+                AND (s.completedAtEpochMs < :beforeEpochMs
+                    OR (s.completedAtEpochMs = :beforeEpochMs AND s.id < :beforeSessionId))
+            ORDER BY s.completedAtEpochMs DESC, s.id DESC
+            LIMIT 1
+        )
+        """,
+    )
+    suspend fun previousTopWeight(exerciseId: Long, beforeEpochMs: Long, beforeSessionId: Long): Double?
 
     @Query("SELECT * FROM weight_exercises WHERE id = :exerciseId")
     suspend fun getExercise(exerciseId: Long): WeightExercise?
