@@ -109,7 +109,7 @@ interface WeightDao {
     @Query(
         """
         SELECT s.id, s.programName, s.dayName, s.startedAtEpochMs, s.completedAtEpochMs,
-            COUNT(DISTINCT ss.exerciseId) AS exerciseCount, COUNT(ss.id) AS setCount
+            COUNT(DISTINCT ss.exerciseId) AS exerciseCount, COUNT(ss.id) AS setCount, s.dayId
         FROM weight_sessions s
         LEFT JOIN weight_session_sets ss ON ss.sessionId = s.id
         GROUP BY s.id
@@ -117,6 +117,27 @@ interface WeightDao {
         """,
     )
     fun observeSessionSummaries(): Flow<List<WeightSessionSummary>>
+
+    @Query(
+        """
+        SELECT p.id, p.name,
+            (SELECT COUNT(*) FROM weight_days d WHERE d.programId = p.id) AS dayCount,
+            (SELECT GROUP_CONCAT(name, char(10)) FROM
+                (SELECT d.name FROM weight_days d WHERE d.programId = p.id ORDER BY d.sortOrder, d.id)) AS dayNames,
+            (SELECT MAX(s.completedAtEpochMs) FROM weight_sessions s
+                JOIN weight_days d ON d.id = s.dayId WHERE d.programId = p.id) AS lastTrainedAtEpochMs
+        FROM weight_programs p
+        ORDER BY p.name COLLATE NOCASE
+        """,
+    )
+    fun observeProgramSummaries(): Flow<List<ProgramSummary>>
+
+    /** Every exercise of every day in a program, for the day cards' counts. */
+    @Query(
+        "SELECT e.* FROM weight_exercises e JOIN weight_days d ON d.id = e.dayId " +
+            "WHERE d.programId = :programId ORDER BY e.dayId, e.sortOrder",
+    )
+    fun observeProgramExercises(programId: Long): Flow<List<WeightExercise>>
 
     @Query("SELECT * FROM weight_sessions WHERE id = :sessionId")
     suspend fun getSession(sessionId: Long): WeightSession?

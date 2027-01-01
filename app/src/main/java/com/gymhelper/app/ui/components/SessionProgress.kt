@@ -23,9 +23,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.gymhelper.app.ui.theme.SessionContinueGreen
-import com.gymhelper.app.ui.theme.SessionPauseYellow
-import com.gymhelper.app.ui.theme.SessionStopRed
+import com.gymhelper.app.ui.theme.SessionColors
 
 /** Thin full-width bar showing overall workout progress, filling left to right. */
 @Composable
@@ -41,24 +39,34 @@ fun SessionProgressBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(4.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .height(6.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     ) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .fillMaxWidth(animated)
-                .background(SessionContinueGreen),
+                .background(MaterialTheme.colorScheme.primary),
         )
     }
 }
 
+enum class TimerLevel { GO, CAUTION, STOP }
+
 /** Green above 50% remaining, yellow from 50% to 10%, red below 10%. */
-fun timerColor(fractionRemaining: Float): Color = when {
-    fractionRemaining > 0.5f -> SessionContinueGreen
-    fractionRemaining > 0.1f -> SessionPauseYellow
-    else -> SessionStopRed
+fun timerLevel(fractionRemaining: Float): TimerLevel = when {
+    fractionRemaining > 0.5f -> TimerLevel.GO
+    fractionRemaining > 0.1f -> TimerLevel.CAUTION
+    else -> TimerLevel.STOP
+}
+
+/** The current theme's color for [level]. */
+@Composable
+fun TimerLevel.color(): Color = when (this) {
+    TimerLevel.GO -> SessionColors.go
+    TimerLevel.CAUTION -> SessionColors.caution
+    TimerLevel.STOP -> SessionColors.stop
 }
 
 /**
@@ -70,10 +78,10 @@ fun CountdownRing(
     fraction: Float,
     color: Color,
     modifier: Modifier = Modifier,
-    strokeWidth: Dp = 10.dp,
+    strokeWidth: Dp = 12.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = strokeWidth.toPx()

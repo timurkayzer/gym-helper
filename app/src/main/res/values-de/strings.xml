@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common actions -->
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_create">Erstellen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_import">Importieren</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_start">Starten</string>
+    <string name="action_done">Fertig</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_copy_list">Liste kopieren</string>
+    <string name="action_more_options">Weitere Optionen</string>
+    <string name="action_new_program">Neues Programm</string>
+    <string name="action_new_day">Neuer Tag</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="cd_change_language">Sprache ändern</string>
+    <string name="cd_drag_to_reorder">Zum Sortieren ziehen</string>
+    <string name="cd_back_locked">Zurück ist während des Trainings gesperrt</string>
+    <string name="toast_copied">In die Zwischenablage kopiert</string>
+    <plurals name="toast_imported_days">
+        <item quantity="one">%d Tag importiert</item>
+        <item quantity="other">%d Tage importiert</item>
+    </plurals>
+
+    <!-- Delete confirmation -->
+    <string name="dialog_delete_title">„%1$s“ löschen?</string>
+    <string name="dialog_delete_program_message">Die Tage und Übungen werden gelöscht. Vergangene Trainings bleiben im Verlauf.</string>
+    <string name="dialog_delete_day_message">Die Übungen werden gelöscht. Vergangene Trainings bleiben im Verlauf.</string>
+    <string name="dialog_delete_exercise_message">Vergangene Trainings bleiben im Verlauf.</string>
+
+    <!-- Counts -->
+    <plurals name="count_programs">
+        <item quantity="one">%d Programm</item>
+        <item quantity="other">%d Programme</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="count_exercises">
+        <item quantity="one">%d Übung</item>
+        <item quantity="other">%d Übungen</item>
+    </plurals>
+    <plurals name="count_rounds">
+        <item quantity="one">%d Runde</item>
+        <item quantity="other">%d Runden</item>
+    </plurals>
+    <plurals name="count_sets">
+        <item quantity="one">%d Satz</item>
+        <item quantity="other">%d Sätze</item>
+    </plurals>
+    <plurals name="count_reps">
+        <item quantity="one">%d Wdh.</item>
+        <item quantity="other">%d Wdh.</item>
+    </plurals>
+    <string name="approx_minutes">~%d Min.</string>
+    <string name="approx_minutes_short">~%d Min.</string>
+
+    <!-- Kinds of training -->
+    <string name="kind_interval">Intervall</string>
+    <string name="kind_weight">Gewichte</string>
+    <string name="interval_training">Intervalltraining</string>
+    <string name="weight_training">Krafttraining</string>
+
+    <!-- Home -->
+    <string name="home_quick_start">Schnellstart</string>
+    <string name="home_start_day_now">%1$s jetzt starten</string>
+    <string name="home_history">Verlauf</string>
+    <string name="home_last_workout">Zuletzt: %1$s · %2$s</string>
+    <string name="home_no_workouts_yet">Noch keine Trainings</string>
+    <string name="home_no_programs">Noch keine Programme</string>
+
+    <!-- Program lists -->
+    <string name="interval_programs_title">Intervallprogramme</string>
+    <string name="weight_programs_title">Kraftprogramme</string>
+    <string name="programs_intro">Wähle ein Programm, um seine Tage zu sehen, oder erstelle ein neues.</string>
+    <string name="programs_empty">Noch keine Programme. Tippe auf „Neues Programm“.</string>
+    <string name="last_trained">Zuletzt trainiert: %1$s</string>
+    <string name="not_trained_yet">Noch nicht trainiert</string>
+    <string name="dialog_new_program">Neues Programm</string>
+    <string name="dialog_rename_program">Programm umbenennen</string>
+    <string name="program_default_title">Programm</string>
+
+    <!-- Days list -->
+    <plurals name="workout_days_reorder">
+        <item quantity="one">%d Trainingstag · Zum Sortieren ziehen</item>
+        <item quantity="other">%d Trainingstage · Zum Sortieren ziehen</item>
+    </plurals>
+    <string name="days_empty">Noch keine Tage. Tippe auf „Neuer Tag“.</string>
+    <string name="dialog_new_day">Neuer Trainingstag</string>
+    <string name="dialog_rename_day">Tag umbenennen</string>
+    <string name="chip_work">%ds Belastung</string>
+    <string name="chip_rest">%ds Pause</string>
+    <string name="chip_round_rest">%ds Rundenpause</string>
+    <string name="dialog_import_days">Tage importieren</string>
+    <string name="import_hint">Füge Text ein, der mit „Liste kopieren“ kopiert wurde. Trenne mehrere Tage durch eine Leerzeile.</string>
+
+    <!-- Day detail -->
+    <string name="edit_day_title">Tag bearbeiten</string>
+    <string name="timer_settings">Timer-Einstellungen</string>
+    <string name="timer_default_work">Standard-Belastung</string>
+    <string name="timer_rest">Pause</string>
+    <string name="timer_round_rest">Rundenpause</string>
+    <string name="timer_rounds">Runden</string>
+    <string name="field_default_work_seconds">Standard-Belastung (Sekunden)</string>
+    <string name="field_rest_seconds">Pause zwischen Übungen (Sekunden)</string>
+    <string name="field_round_rest_seconds">Pause zwischen Runden (Sekunden)</string>
+    <string name="field_rounds">Runden</string>
+    <string name="exercises_header">Übungen (%d)</string>
+    <string name="long_press_to_reorder">Lange drücken und ziehen zum Sortieren</string>
+    <string name="exercises_empty">Noch keine Übungen. Tippe auf „Hinzufügen“.</string>
+    <string name="chip_default_duration">Standard %1$s</string>
+    <string name="chip_sets_reps">%1$d × %2$d</string>
+    <string name="chip_last_weight">Zuletzt %1$s %2$s</string>
+    <string name="start_day_minutes">%1$s starten (~%2$d Min.)</string>
+    <string name="start_day">%1$s starten</string>
+    <string name="dialog_new_exercise">Neue Übung</string>
+    <string name="dialog_edit_exercise">Übung bearbeiten</string>
+    <string name="field_exercise_name">Name der Übung</string>
+    <string name="field_custom_duration">Eigene Dauer (Sekunden, optional)</string>
+    <string name="field_custom_duration_placeholder">Standard: %ds</string>
+    <string name="field_sets">Sätze</string>
+    <string name="field_reps">Wiederholungen</string>
+
+    <!-- Interval session -->
+    <string name="interval_session_title">Intervalltraining</string>
+    <string name="round_chip">Runde %1$d/%2$d · %3$d/%4$d</string>
+    <string name="phase_exercise">Übung</string>
+    <string name="phase_rest">Pause</string>
+    <string name="phase_round_rest">Rundenpause</string>
+    <string name="phase_finished">Fertig</string>
+    <string name="of_work">von %1$s Belastung</string>
+    <string name="of_rest">von %1$s Pause</string>
+    <string name="next_rest_then">Als Nächstes: %1$s %2$s → %3$s</string>
+    <string name="next_item">Als Nächstes: %1$s</string>
+    <string name="next_finish">Die letzte, dann bist du fertig</string>
+    <string name="minutes_left">noch ~%d Min.</string>
+    <string name="under_a_minute_left">noch &lt;1 Min.</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Fortsetzen</string>
+    <string name="action_continue">Weiter</string>
+    <string name="hold_to_stop">Halten zum Beenden</string>
+    <string name="keep_holding">Weiter halten…</string>
+    <string name="saving">Wird gespeichert…</string>
+    <string name="day_not_found">Tag nicht gefunden</string>
+    <string name="no_exercises_in_day">An diesem Tag gibt es keine Übungen.</string>
+
+    <!-- Weight session -->
+    <string name="workout_default_title">Training</string>
+    <string name="exercise_chip">Übung %1$d/%2$d</string>
+    <string name="set_of">Satz %1$d von %2$d</string>
+    <plurals name="target_reps">
+        <item quantity="one">Ziel: %d Wdh.</item>
+        <item quantity="other">Ziel: %d Wdh.</item>
+    </plurals>
+    <string name="last_time_weight">Letztes Mal: %1$s %2$s</string>
+    <string name="weight_field_label">Gewicht (%1$s)</string>
+    <string name="tap_number_to_type">Zahl antippen zum Eingeben</string>
+    <string name="last_set_next">Letzter Satz · Als Nächstes: %1$s</string>
+    <string name="last_exercise">Letzte Übung des Trainings</string>
+    <string name="complete_set_weight">Satz abschließen · %1$s %2$s</string>
+    <string name="complete_set">Satz abschließen</string>
+    <string name="set_saved">Satz %1$d gespeichert · %2$s %3$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_preferences">Präferenzen</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemsprache</string>
+    <string name="settings_units">Gewichtseinheit</string>
+    <string name="settings_units_subtitle">Für Krafttraining und Verlauf</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_theme_subtitle">Helles oder dunkles Aussehen wählen</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+
+    <!-- History -->
+    <string name="history_title">Verlauf</string>
+    <string name="history_tab_all">Alle</string>
+    <string name="history_empty">Noch keine Trainings. Abgeschlossene Trainings erscheinen hier.</string>
+    <string name="stopped_early">Vorzeitig beendet</string>
+    <string name="training_details_title">Trainingsdetails</string>
+    <string name="training_not_found">Dieses Training wurde nicht gefunden.</string>
+    <string name="fact_duration">Dauer</string>
+    <string name="fact_exercises">Übungen</string>
+    <string name="fact_sets">Sätze</string>
+    <string name="fact_total_time">Gesamtzeit</string>
+    <string name="fact_paused">Pausiert</string>
+    <string name="table_exercise">Übung</string>
+    <string name="table_set">Satz %d</string>
+    <string name="table_top">Max.</string>
+    <string name="trend_first_time">erstes Mal</string>
+    <string name="trend_same">gleich</string>
+    <string name="top_weight_note">Max.: schwerster Satz, verglichen mit dem letzten Mal, als du die Übung gemacht hast.</string>
+    <string name="round_header">Runde %d</string>
+    <string name="time_of">%1$s von %2$s</string>
+    <string name="paused_note">Pausiert %1$s</string>
+    <string name="paused_note_times">%1$d× pausiert · %2$s</string>
+</resources>

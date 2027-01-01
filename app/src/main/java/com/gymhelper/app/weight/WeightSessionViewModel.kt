@@ -9,6 +9,8 @@ import com.gymhelper.app.GymHelperApp
 import com.gymhelper.app.data.WeightExercise
 import com.gymhelper.app.data.WeightSession
 import com.gymhelper.app.data.WeightSessionSet
+import com.gymhelper.app.settings.WeightUnit
+import com.gymhelper.app.util.WeightUnits
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +31,9 @@ data class WeightSessionUiState(
     val exercises: List<WeightExercise> = emptyList(),
     val exerciseIndex: Int = 0,
     val setNumber: Int = 1,
+    /** The typed weight, in [weightUnit]. */
     val weightInput: String = "",
+    val weightUnit: WeightUnit = WeightUnit.KG,
     val loggedSets: List<WeightSessionSet> = emptyList(),
     val finished: Boolean = false,
     val saving: Boolean = false,
@@ -38,6 +42,10 @@ data class WeightSessionUiState(
     val savedSessionId: Long? = null,
 ) {
     val currentExercise: WeightExercise? = exercises.getOrNull(exerciseIndex)
+
+    /** The typed weight converted to kilograms, or null if it is not a valid weight. */
+    val inputWeightKg: Double?
+        get() = WeightUnits.parseToKg(weightInput, weightUnit)
 
     val nextExercise: WeightExercise?
         get() = exercises.getOrNull(exerciseIndex + 1)
@@ -65,8 +73,7 @@ data class WeightSessionUiState(
 fun WeightSessionUiState.withCompletedSet(savedId: Long): WeightSessionUiState? {
     if (finished) return null
     val exercise = currentExercise ?: return null
-    val weight = weightInput.replace(',', '.').toDoubleOrNull()
-    if (weight == null || weight < 0) return null
+    val weight = inputWeightKg ?: return null
 
     val updatedSets = loggedSets + WeightSessionSet(
         sessionId = 0,
@@ -88,9 +95,16 @@ fun WeightSessionUiState.withCompletedSet(savedId: Long): WeightSessionUiState? 
         exerciseIndex = exerciseIndex + 1,
         setNumber = 1,
         loggedSets = updatedSets,
-        weightInput = formatWeight(next.lastWeightKg),
+        weightInput = WeightUnits.inputText(next.lastWeightKg, weightUnit),
         lastSaved = saved,
     )
+}
+
+/** The −/+ stepper: changes the typed weight by one step of the current unit, never below 0. */
+fun WeightSessionUiState.withWeightStepped(steps: Int): WeightSessionUiState {
+    val current = weightInput.trim().replace(',', '.').toDoubleOrNull() ?: 0.0
+    val next = (current + steps * WeightUnits.step(weightUnit)).coerceAtLeast(0.0)
+    return copy(weightInput = formatWeight(Math.round(next * 100) / 100.0))
 }
 
 /** Hides the "set saved" banner, unless a newer set has been saved since [id]. */
@@ -109,6 +123,7 @@ class WeightSessionViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository = (application as GymHelperApp).repository
+    private val unit = (application as GymHelperApp).settings.settings.value.weightUnit
     private val startedAtMs = clock()
 
     private val _state = MutableStateFlow(WeightSessionUiState(dayId = dayId))
@@ -128,13 +143,18 @@ class WeightSessionViewModel(
                 programName = program?.name.orEmpty(),
                 startedAtMs = startedAtMs,
                 exercises = exercises,
-                weightInput = formatWeight(first?.lastWeightKg),
+                weightUnit = unit,
+                weightInput = WeightUnits.inputText(first?.lastWeightKg, unit),
             )
         }
     }
 
     fun onWeightChange(value: String) {
         _state.update { it.copy(weightInput = value) }
+    }
+
+    fun stepWeight(steps: Int) {
+        _state.update { it.withWeightStepped(steps) }
     }
 
     fun completeSet() {

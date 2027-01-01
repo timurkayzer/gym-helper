@@ -18,6 +18,14 @@ class DateTimeFormatTest {
     }
 
     @Test
+    fun `dates follow the app language`() {
+        assertEquals("18 Dec", formatShortDate(at, ZoneOffset.UTC, Locale.UK))
+        assertEquals("18. Dez.", formatShortDate(at, ZoneOffset.UTC, Locale.GERMANY))
+        assertEquals("Freitag, 18 Dezember 2026", formatLongDate(at, ZoneOffset.UTC, Locale.GERMANY))
+        assertEquals("пятница, 18 декабря 2026", formatLongDate(at, ZoneOffset.UTC, Locale.forLanguageTag("ru")))
+    }
+
+    @Test
     fun `durations use minutes and seconds, or hours from one hour`() {
         assertEquals("0:00", formatDurationMs(0))
         assertEquals("0:01", formatDurationMs(600))

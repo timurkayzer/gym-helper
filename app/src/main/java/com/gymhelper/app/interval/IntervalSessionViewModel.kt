@@ -47,17 +47,7 @@ class IntervalSessionViewModel(
             }
             this@IntervalSessionViewModel.day = day
             programName = repository.getIntervalProgram(day.programId)?.name.orEmpty()
-            val phases = buildIntervalPhases(
-                exercises = exercises.map { exercise ->
-                    IntervalExercisePhaseInput(
-                        name = exercise.name,
-                        durationSeconds = exercise.durationSeconds ?: day.roundSeconds,
-                    )
-                },
-                restBetweenExercisesSeconds = day.restBetweenExercisesSeconds,
-                restBetweenRoundsSeconds = day.restBetweenRoundsSeconds,
-                rounds = day.rounds,
-            )
+            val phases = day.toPhases(exercises)
             val first = phases.first()
             _state.value = IntervalSessionState(
                 phases = phases,

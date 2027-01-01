@@ -1,41 +1,36 @@
 package com.gymhelper.app.ui.interval
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.LaunchedEffect
-import com.gymhelper.app.ui.components.CountdownRing
-import com.gymhelper.app.ui.components.SessionProgressBar
-import com.gymhelper.app.ui.components.timerColor
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,38 +39,61 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymhelper.app.GymHelperApp
+import com.gymhelper.app.R
 import com.gymhelper.app.data.IntervalDay
 import com.gymhelper.app.data.IntervalExercise
 import com.gymhelper.app.data.IntervalProgram
+import com.gymhelper.app.interval.IntervalPhase
 import com.gymhelper.app.interval.IntervalPhaseKind
+import com.gymhelper.app.interval.IntervalSessionState
 import com.gymhelper.app.interval.IntervalSessionViewModel
 import com.gymhelper.app.interval.IntervalSessionViewModelFactory
+import com.gymhelper.app.interval.estimateIntervalSeconds
+import com.gymhelper.app.interval.estimateMinutes
 import com.gymhelper.app.ui.components.AppScaffold
+import com.gymhelper.app.ui.components.ChipButton
+import com.gymhelper.app.ui.components.ChipTone
+import com.gymhelper.app.ui.components.ConfirmDeleteDialog
+import com.gymhelper.app.ui.components.CountdownRing
+import com.gymhelper.app.ui.components.DayExercisesScreen
+import com.gymhelper.app.ui.components.DayListItem
+import com.gymhelper.app.ui.components.DaysListScreen
+import com.gymhelper.app.ui.components.ExerciseRow
 import com.gymhelper.app.ui.components.HoldToStopButton
+import com.gymhelper.app.ui.components.InfoChip
 import com.gymhelper.app.ui.components.IntervalExerciseDialog
 import com.gymhelper.app.ui.components.KeepScreenOnEffect
-import com.gymhelper.app.ui.components.SessionActionButton
+import com.gymhelper.app.ui.components.NextUpRow
 import com.gymhelper.app.ui.components.NumberFieldSpec
 import com.gymhelper.app.ui.components.NumberInputDialog
-import com.gymhelper.app.ui.components.ImportDaysDialog
-import com.gymhelper.app.ui.components.ReorderableExerciseList
-import com.gymhelper.app.ui.components.ReorderableTextRow
-import com.gymhelper.app.ui.components.ScreenPadding
+import com.gymhelper.app.ui.components.PrimaryPillButton
+import com.gymhelper.app.ui.components.ProgramListScreen
+import com.gymhelper.app.ui.components.SectionCard
+import com.gymhelper.app.ui.components.SessionProgressBar
 import com.gymhelper.app.ui.components.TextInputDialog
-import com.gymhelper.app.ui.theme.SessionContinueGreen
-import com.gymhelper.app.ui.theme.SessionPauseYellow
+import com.gymhelper.app.ui.components.TonalPillButton
+import com.gymhelper.app.ui.components.color
+import com.gymhelper.app.ui.components.repository
+import com.gymhelper.app.ui.components.timerLevel
+import com.gymhelper.app.ui.theme.GymTheme
+import com.gymhelper.app.ui.theme.Gutter
+import com.gymhelper.app.ui.theme.PillShape
+import com.gymhelper.app.ui.theme.SessionColors
 import com.gymhelper.app.util.ListCopyFormatter
 import com.gymhelper.app.util.ListImportParser
 import com.gymhelper.app.util.formatSecondsAsMmSs
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 
 @Composable
@@ -83,70 +101,20 @@ fun IntervalProgramsScreen(
     onBack: () -> Unit,
     onOpenProgram: (Long) -> Unit,
 ) {
-    val context = LocalContext.current
-    val repository = (context.applicationContext as GymHelperApp).repository
+    val repository = repository()
     val scope = rememberCoroutineScope()
-    val programs by repository.observeIntervalPrograms().collectAsState(initial = emptyList())
-    var showAdd by remember { mutableStateOf(false) }
+    val programs by repository.observeIntervalProgramSummaries().collectAsState(initial = emptyList())
 
-    AppScaffold(
-        title = "Interval programs",
+    ProgramListScreen(
+        title = stringResource(R.string.interval_programs_title),
+        icon = Icons.Default.Timer,
+        programs = programs,
         onBack = onBack,
-        actions = {
-            IconButton(onClick = { showAdd = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add program")
-            }
-        },
-    ) { padding ->
-        ScreenPadding(padding) {
-            if (programs.isEmpty()) {
-                Text(
-                    "No programs yet. Tap + to create one.",
-                    modifier = Modifier.padding(16.dp),
-                )
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(programs, key = { it.id }) { program ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .clickable { onOpenProgram(program.id) },
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(program.name, style = MaterialTheme.typography.titleMedium)
-                                IconButton(onClick = {
-                                    scope.launch { repository.deleteIntervalProgram(program.id) }
-                                }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showAdd) {
-        TextInputDialog(
-            title = "New program",
-            confirmLabel = "Create",
-            onDismiss = { showAdd = false },
-            onConfirm = { name ->
-                scope.launch {
-                    repository.createIntervalProgram(name)
-                    showAdd = false
-                }
-            },
-        )
-    }
+        onOpenProgram = onOpenProgram,
+        onCreate = { name -> scope.launch { repository.createIntervalProgram(name) } },
+        onRename = { id, name -> scope.launch { repository.updateIntervalProgram(IntervalProgram(id = id, name = name)) } },
+        onDelete = { id -> scope.launch { repository.deleteIntervalProgram(id) } },
+    )
 }
 
 @Composable
@@ -157,159 +125,83 @@ fun IntervalProgramDetailScreen(
     onStartSession: (Long) -> Unit,
 ) {
     val context = LocalContext.current
-    val repository = (context.applicationContext as GymHelperApp).repository
+    val repository = repository()
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val days by repository.observeIntervalDays(programId).collectAsState(initial = emptyList())
+    val exercises by repository.observeIntervalProgramExercises(programId).collectAsState(initial = emptyList())
     var program by remember { mutableStateOf<IntervalProgram?>(null) }
-    var showAddDay by remember { mutableStateOf(false) }
-    var renameProgram by remember { mutableStateOf(false) }
-    var showImport by remember { mutableStateOf(false) }
+    val copiedText = stringResource(R.string.toast_copied)
 
-    androidx.compose.runtime.LaunchedEffect(programId) {
+    LaunchedEffect(programId) {
         program = repository.getIntervalProgram(programId)
     }
 
-    AppScaffold(
-        title = program?.name ?: "Program",
+    val byDay = exercises.groupBy { it.dayId }
+    val items = days.map { day ->
+        val dayExercises = byDay[day.id].orEmpty()
+        val minutes = estimateMinutes(estimateIntervalSeconds(day, dayExercises))
+        DayListItem(
+            day = day,
+            id = day.id,
+            name = day.name,
+            summary = buildList {
+                add(pluralStringResource(R.plurals.count_exercises, dayExercises.size, dayExercises.size))
+                if (minutes > 0) add(stringResource(R.string.approx_minutes, minutes))
+            }.joinToString(" · "),
+            chips = intervalDayChips(day),
+        )
+    }
+
+    DaysListScreen(
+        programName = program?.name,
+        days = items,
         onBack = onBack,
-        actions = {
-            IconButton(onClick = { renameProgram = true }) {
-                Icon(Icons.Default.Edit, contentDescription = "Rename")
-            }
-            IconButton(onClick = { showImport = true }) {
-                Icon(Icons.Default.ContentPaste, contentDescription = "Import days")
-            }
-            IconButton(onClick = { showAddDay = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add day")
+        onReorder = { ordered -> scope.launch { repository.reorderIntervalDays(ordered) } },
+        onStart = onStartSession,
+        onEdit = onEditDay,
+        onCopy = { day ->
+            scope.launch {
+                val text = ListCopyFormatter.formatIntervalDay(day, repository.getIntervalExercises(day.id))
+                clipboard.setText(AnnotatedString(text))
+                Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
             }
         },
-    ) { padding ->
-        ScreenPadding(padding) {
-            ReorderableExerciseList(
-                items = days,
-                key = { it.id },
-                modifier = Modifier.fillMaxSize(),
-                onReorder = { ordered ->
-                    scope.launch {
-                        repository.reorderIntervalDays(ordered)
-                    }
-                },
-                itemContent = { day, dragModifier ->
-                    IntervalDayCard(
-                        day = day,
-                        modifier = dragModifier,
-                        onEdit = { onEditDay(day.id) },
-                        onStart = { onStartSession(day.id) },
-                        onCopy = {
-                            scope.launch {
-                                val exercises = repository.getIntervalExercises(day.id)
-                                val text = ListCopyFormatter.formatIntervalDay(day, exercises)
-                                clipboard.setText(AnnotatedString(text))
-                                Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        onDelete = {
-                            scope.launch { repository.deleteIntervalDay(day.id) }
-                        },
-                    )
-                },
-            )
-        }
-    }
-
-    if (showImport) {
-        ImportDaysDialog(
-            hint = "Paste text copied with the copy-list button. Separate several days with a blank line.",
-            onDismiss = { showImport = false },
-            onConfirm = { text ->
-                val parsed = ListImportParser.parseIntervalDays(text)
-                scope.launch {
-                    repository.importIntervalDays(programId, parsed)
-                    Toast.makeText(context, "Imported ${parsed.size} day(s)", Toast.LENGTH_SHORT).show()
-                    showImport = false
-                }
-            },
-        )
-    }
-
-    if (showAddDay) {
-        TextInputDialog(
-            title = "New exercise day",
-            confirmLabel = "Create",
-            onDismiss = { showAddDay = false },
-            onConfirm = { name ->
-                scope.launch {
-                    repository.createIntervalDay(programId, name)
-                    showAddDay = false
-                }
-            },
-        )
-    }
-
-    if (renameProgram && program != null) {
-        TextInputDialog(
-            title = "Rename program",
-            confirmLabel = "Save",
-            initialValue = program!!.name,
-            onDismiss = { renameProgram = false },
-            onConfirm = { name ->
-                scope.launch {
-                    repository.updateIntervalProgram(program!!.copy(name = name))
-                    program = program!!.copy(name = name)
-                    renameProgram = false
-                }
-            },
-        )
-    }
+        onDelete = { id -> scope.launch { repository.deleteIntervalDay(id) } },
+        onCreateDay = { name -> scope.launch { repository.createIntervalDay(programId, name) } },
+        onRenameProgram = { name ->
+            scope.launch {
+                val updated = IntervalProgram(id = programId, name = name)
+                repository.updateIntervalProgram(updated)
+                program = updated
+            }
+        },
+        onImport = { text ->
+            val parsed = ListImportParser.parseIntervalDays(text)
+            scope.launch {
+                repository.importIntervalDays(programId, parsed)
+                val message = context.resources.getQuantityString(R.plurals.toast_imported_days, parsed.size, parsed.size)
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        },
+    )
 }
 
 @Composable
-private fun IntervalDayCard(
-    day: IntervalDay,
-    modifier: Modifier = Modifier,
-    onEdit: () -> Unit,
-    onStart: () -> Unit,
-    onCopy: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Card(
-        modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(day.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                "${day.rounds} rounds · ${day.roundSeconds}s work · ${day.restBetweenExercisesSeconds}s rest · ${day.restBetweenRoundsSeconds}s round rest",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onStart) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Text("Start", modifier = Modifier.padding(start = 4.dp))
-                }
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit")
-                }
-                IconButton(onClick = onCopy) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy list")
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete")
-                }
-            }
-        }
-    }
-}
+private fun intervalDayChips(day: IntervalDay): List<String> = listOf(
+    pluralStringResource(R.plurals.count_rounds, day.rounds, day.rounds),
+    stringResource(R.string.chip_work, day.roundSeconds),
+    stringResource(R.string.chip_rest, day.restBetweenExercisesSeconds),
+    stringResource(R.string.chip_round_rest, day.restBetweenRoundsSeconds),
+)
 
 @Composable
 fun IntervalDayEditScreen(
     dayId: Long,
     onBack: () -> Unit,
+    onStartSession: (Long) -> Unit,
 ) {
-    val context = LocalContext.current
-    val repository = (context.applicationContext as GymHelperApp).repository
+    val repository = repository()
     val scope = rememberCoroutineScope()
     var day by remember { mutableStateOf<IntervalDay?>(null) }
     var renameDay by remember { mutableStateOf(false) }
@@ -317,103 +209,69 @@ fun IntervalDayEditScreen(
     var showAddExercise by remember { mutableStateOf(false) }
     var showTiming by remember { mutableStateOf(false) }
     var editingExercise by remember { mutableStateOf<IntervalExercise?>(null) }
+    var deletingExercise by remember { mutableStateOf<IntervalExercise?>(null) }
 
-    androidx.compose.runtime.LaunchedEffect(dayId) {
+    LaunchedEffect(dayId) {
         day = repository.getIntervalDay(dayId)
     }
 
-    AppScaffold(
-        title = day?.name ?: "Edit day",
+    val current = day
+    val minutes = current?.let { estimateMinutes(estimateIntervalSeconds(it, exercises)) } ?: 0
+    val dayName = current?.name.orEmpty()
+    val startLabel = if (minutes > 0) {
+        stringResource(R.string.start_day_minutes, dayName, minutes)
+    } else {
+        stringResource(R.string.start_day, dayName)
+    }
+    // Computed here, not inside the row lambda, for the same miscompile as below.
+    val defaultChip: String? = current?.roundSeconds
+        ?.let { stringResource(R.string.chip_default_duration, formatSecondsAsMmSs(it)) }
+    // Typed explicitly: an inferred `current?.let { { ... } }` lambda miscompiles (ClassCastException).
+    val timerHeader: (@Composable () -> Unit)? = if (current != null) {
+        { TimerSettingsCard(current, onEdit = { showTiming = true }) }
+    } else {
+        null
+    }
+    DayExercisesScreen(
+        title = current?.name ?: stringResource(R.string.edit_day_title),
+        exercises = exercises,
+        key = { it.id },
         onBack = onBack,
-        actions = {
-            IconButton(onClick = { renameDay = true }) {
-                Icon(Icons.Default.Edit, contentDescription = "Rename day")
-            }
-        },
-    ) { padding ->
-        ScreenPadding(padding) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                day?.let { current ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .clickable { showTiming = true },
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Timer settings", fontWeight = FontWeight.SemiBold)
-                            Text("Default round: ${current.roundSeconds}s")
-                            Text("Rest between exercises: ${current.restBetweenExercisesSeconds}s")
-                            Text("Rest between rounds: ${current.restBetweenRoundsSeconds}s")
-                            Text("Rounds: ${current.rounds}")
-                            Text("Tap to edit", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column {
-                        Text("Exercises", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Long-press and drag to reorder",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    IconButton(onClick = { showAddExercise = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add exercise")
-                    }
-                }
-                ReorderableExerciseList(
-                    items = exercises,
-                    key = { it.id },
-                    modifier = Modifier.weight(1f),
-                    onReorder = { ordered ->
-                        scope.launch {
-                            repository.reorderIntervalExercises(
-                                dayId,
-                                ordered.mapIndexed { index, exercise ->
-                                    exercise.copy(sortOrder = index)
-                                },
-                            )
-                        }
-                    },
-                    itemContent = { exercise, dragModifier ->
-                        Card(
-                            modifier = dragModifier
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .clickable { editingExercise = exercise },
-                        ) {
-                            ReorderableTextRow(
-                                title = exercise.name,
-                                subtitle = exercise.durationSeconds?.let { custom ->
-                                    "Custom: ${formatSecondsAsMmSs(custom)}"
-                                } ?: day?.let { "Default: ${formatSecondsAsMmSs(it.roundSeconds)}" },
-                                dragModifier = Modifier,
-                                trailing = {
-                                    IconButton(onClick = {
-                                        scope.launch { repository.deleteIntervalExercise(exercise.id) }
-                                    }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete")
-                                    }
-                                },
-                            )
-                        }
-                    },
+        onRename = if (current != null) ({ renameDay = true }) else null,
+        onAdd = { showAddExercise = true },
+        onReorder = { ordered ->
+            scope.launch {
+                repository.reorderIntervalExercises(
+                    dayId,
+                    ordered.mapIndexed { index, exercise -> exercise.copy(sortOrder = index) },
                 )
             }
-        }
-    }
+        },
+        startLabel = startLabel,
+        onStart = if (current != null && exercises.isNotEmpty()) ({ onStartSession(dayId) }) else null,
+        header = timerHeader,
+        row = { exercise ->
+            ExerciseRow(
+                name = exercise.name,
+                onClick = { editingExercise = exercise },
+                onEdit = { editingExercise = exercise },
+                onDelete = { deletingExercise = exercise },
+            ) {
+                val custom = exercise.durationSeconds
+                if (custom != null) {
+                    InfoChip(formatSecondsAsMmSs(custom), tone = ChipTone.Secondary, mono = true)
+                } else if (defaultChip != null) {
+                    InfoChip(defaultChip, mono = true)
+                }
+            }
+        },
+    )
 
     val defaultRound = day?.roundSeconds ?: 30
     if (renameDay && day != null) {
         TextInputDialog(
-            title = "Rename day",
-            confirmLabel = "Save",
+            title = stringResource(R.string.dialog_rename_day),
+            confirmLabel = stringResource(R.string.action_save),
             initialValue = day!!.name,
             onDismiss = { renameDay = false },
             onConfirm = { name ->
@@ -429,7 +287,7 @@ fun IntervalDayEditScreen(
 
     if (showAddExercise) {
         IntervalExerciseDialog(
-            title = "New exercise",
+            title = stringResource(R.string.dialog_new_exercise),
             defaultRoundSeconds = defaultRound,
             onDismiss = { showAddExercise = false },
             onConfirm = { name, duration ->
@@ -443,30 +301,40 @@ fun IntervalDayEditScreen(
 
     editingExercise?.let { exercise ->
         IntervalExerciseDialog(
-            title = "Edit exercise",
+            title = stringResource(R.string.dialog_edit_exercise),
             defaultRoundSeconds = defaultRound,
             initialName = exercise.name,
             initialCustomDuration = exercise.durationSeconds,
             onDismiss = { editingExercise = null },
             onConfirm = { name, duration ->
                 scope.launch {
-                    repository.updateIntervalExercise(
-                        exercise.copy(name = name, durationSeconds = duration),
-                    )
+                    repository.updateIntervalExercise(exercise.copy(name = name, durationSeconds = duration))
                     editingExercise = null
                 }
             },
         )
     }
 
+    deletingExercise?.let { exercise ->
+        ConfirmDeleteDialog(
+            name = exercise.name,
+            message = stringResource(R.string.dialog_delete_exercise_message),
+            onDismiss = { deletingExercise = null },
+            onConfirm = {
+                scope.launch { repository.deleteIntervalExercise(exercise.id) }
+                deletingExercise = null
+            },
+        )
+    }
+
     if (showTiming && day != null) {
         NumberInputDialog(
-            title = "Timer settings",
+            title = stringResource(R.string.timer_settings),
             fields = listOf(
-                NumberFieldSpec("round", "Default round (seconds)", day!!.roundSeconds, min = 1),
-                NumberFieldSpec("restEx", "Rest between exercises (seconds)", day!!.restBetweenExercisesSeconds, min = 0),
-                NumberFieldSpec("restRound", "Rest between rounds (seconds)", day!!.restBetweenRoundsSeconds, min = 0),
-                NumberFieldSpec("rounds", "Rounds", day!!.rounds, min = 1),
+                NumberFieldSpec("round", stringResource(R.string.field_default_work_seconds), day!!.roundSeconds, min = 1),
+                NumberFieldSpec("restEx", stringResource(R.string.field_rest_seconds), day!!.restBetweenExercisesSeconds, min = 0),
+                NumberFieldSpec("restRound", stringResource(R.string.field_round_rest_seconds), day!!.restBetweenRoundsSeconds, min = 0),
+                NumberFieldSpec("rounds", stringResource(R.string.field_rounds), day!!.rounds, min = 1),
             ),
             onDismiss = { showTiming = false },
             onConfirm = { values ->
@@ -482,6 +350,54 @@ fun IntervalDayEditScreen(
                     showTiming = false
                 }
             },
+        )
+    }
+}
+
+/** "Timer settings" with its 2×2 grid; any tile or Edit opens the timing dialog. */
+@Composable
+private fun TimerSettingsCard(day: IntervalDay, onEdit: () -> Unit) {
+    SectionCard(verticalSpacing = Gutter.sm + 4.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.timer_settings),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            ChipButton(
+                text = stringResource(R.string.action_edit),
+                icon = Icons.Default.Tune,
+                onClick = onEdit,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Gutter.sm)) {
+            TimerTile(stringResource(R.string.timer_default_work), formatSecondsAsMmSs(day.roundSeconds), onEdit, Modifier.weight(1f))
+            TimerTile(stringResource(R.string.timer_rest), formatSecondsAsMmSs(day.restBetweenExercisesSeconds), onEdit, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Gutter.sm)) {
+            TimerTile(stringResource(R.string.timer_round_rest), formatSecondsAsMmSs(day.restBetweenRoundsSeconds), onEdit, Modifier.weight(1f))
+            TimerTile(stringResource(R.string.timer_rounds), day.rounds.toString(), onEdit, Modifier.weight(1f), highlight = true)
+        }
+    }
+}
+
+@Composable
+private fun TimerTile(label: String, value: String, onClick: () -> Unit, modifier: Modifier, highlight: Boolean = false) {
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(Gutter.sm + 4.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(
+            value,
+            style = GymTheme.mono.title,
+            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -536,114 +452,201 @@ fun IntervalSessionScreen(
     }
 
     AppScaffold(
-        title = "Interval session",
+        title = stringResource(R.string.interval_session_title),
+        titleStyle = MaterialTheme.typography.titleLarge,
         backEnabled = !state.blockNavigationBack,
+        backLocked = state.blockNavigationBack,
         onBack = leaveSession,
         showBackground = false,
+        actions = {
+            if (state.totalRounds > 0 && !state.isFinished) {
+                InfoChip(
+                    stringResource(
+                        R.string.round_chip,
+                        state.roundNumber,
+                        state.totalRounds,
+                        state.exerciseNumberInRound,
+                        state.exercisesPerRound,
+                    ),
+                    mono = true,
+                    pill = true,
+                    modifier = Modifier.padding(end = Gutter.sm),
+                )
+            }
+        },
     ) { padding ->
-        ScreenPadding(padding) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    val subtitle = when (phase?.kind) {
-                        IntervalPhaseKind.EXERCISE -> "Exercise"
-                        IntervalPhaseKind.REST_BETWEEN_EXERCISES -> "Rest"
-                        IntervalPhaseKind.REST_BETWEEN_ROUNDS -> "Round rest"
-                        IntervalPhaseKind.FINISHED -> "Finished"
-                        null -> ""
-                    }
-                    Text(subtitle, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        phase?.label ?: "",
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(vertical = 16.dp),
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = Gutter.lg, vertical = Gutter.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                when {
+                    state.isFinished && !state.sessionStarted -> Text(
+                        stringResource(R.string.no_exercises_in_day),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    val isRest = phase?.kind == IntervalPhaseKind.REST_BETWEEN_EXERCISES ||
-                        phase?.kind == IntervalPhaseKind.REST_BETWEEN_ROUNDS
-                    val nextName = state.nextExerciseName
-                    if (isRest && nextName != null) {
+                    state.isFinished -> Text(
+                        stringResource(R.string.saving),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    phase != null -> {
+                        PhaseBadge(phase.kind)
                         Text(
-                            "Next: $nextName",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(bottom = 16.dp),
+                            phaseTitle(phase),
+                            style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = Gutter.md, bottom = Gutter.lg),
                         )
-                    }
-                    if (!state.isFinished) {
-                        val color = timerColor(state.phaseFraction)
+                        val color = timerLevel(state.phaseFraction).color()
                         CountdownRing(
                             fraction = ringFraction.value,
                             color = color,
-                            modifier = Modifier.size(260.dp),
+                            modifier = Modifier.size(256.dp),
                         ) {
-                            Text(
-                                text = formatSecondsAsMmSs(state.secondsRemaining),
-                                fontSize = 72.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = color,
-                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = formatSecondsAsMmSs(state.secondsRemaining),
+                                    style = GymTheme.mono.timer.copy(fontSize = 64.sp, lineHeight = 68.sp),
+                                    color = color,
+                                )
+                                Text(
+                                    stringResource(
+                                        if (phase.kind == IntervalPhaseKind.EXERCISE) R.string.of_work else R.string.of_rest,
+                                        formatSecondsAsMmSs(phase.durationSeconds),
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .padding(top = 32.dp)
-                            .fillMaxWidth()
-                            .widthIn(max = 360.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (!state.sessionStarted && !state.isFinished) {
-                            SessionActionButton(
-                                text = "Start",
-                                containerColor = SessionContinueGreen,
-                                onClick = { viewModel.start() },
-                            )
-                        }
-                        if (state.canSkipPhase) {
-                            SessionActionButton(
-                                text = "Continue",
-                                containerColor = SessionContinueGreen,
-                                onClick = { viewModel.skipToNextPhase() },
-                            )
-                        }
-                        if (state.isRunning && !state.isPaused) {
-                            SessionActionButton(
-                                text = "Pause",
-                                containerColor = SessionPauseYellow,
-                                contentColor = Color.Black,
-                                onClick = { viewModel.pause() },
-                            )
-                        }
-                        if (state.isPaused && !state.isFinished) {
-                            SessionActionButton(
-                                text = "Resume",
-                                containerColor = SessionPauseYellow,
-                                contentColor = Color.Black,
-                                onClick = { viewModel.resume() },
-                            )
-                        }
-                        if (state.sessionStarted && !state.isFinished) {
-                            HoldToStopButton(
-                                onStop = { viewModel.stop() },
-                            )
-                        }
-                        if (state.isFinished && state.sessionStarted) {
-                            Text("Saving…", style = MaterialTheme.typography.titleMedium)
-                        } else if (state.isFinished) {
-                            SessionActionButton(
-                                text = "Done",
-                                containerColor = SessionContinueGreen,
-                                onClick = onBack,
-                            )
-                        }
+                        Spacer(Modifier.height(Gutter.lg))
+                        NextUpRow(
+                            icon = Icons.Default.SkipNext,
+                            text = nextUpText(state),
+                            trailing = remainingText(state.remainingSeconds),
+                            modifier = Modifier.widthIn(max = 480.dp),
+                        )
                     }
                 }
-                SessionProgressBar(progress = state.overallProgress)
+            }
+            SessionControls(
+                state = state,
+                onStart = viewModel::start,
+                onPause = viewModel::pause,
+                onResume = viewModel::resume,
+                onContinue = viewModel::skipToNextPhase,
+                onStop = viewModel::stop,
+                onDone = onBack,
+            )
+            SessionProgressBar(progress = state.overallProgress, modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun PhaseBadge(kind: IntervalPhaseKind) {
+    val exercise = kind == IntervalPhaseKind.EXERCISE
+    InfoChip(
+        text = phaseKindName(kind).uppercase(),
+        tone = if (exercise) ChipTone.Secondary else ChipTone.Neutral,
+        pill = true,
+        icon = if (exercise) Icons.Default.Bolt else Icons.Default.HourglassBottom,
+    )
+}
+
+@Composable
+private fun phaseKindName(kind: IntervalPhaseKind): String = stringResource(
+    when (kind) {
+        IntervalPhaseKind.EXERCISE -> R.string.phase_exercise
+        IntervalPhaseKind.REST_BETWEEN_EXERCISES -> R.string.phase_rest
+        IntervalPhaseKind.REST_BETWEEN_ROUNDS -> R.string.phase_round_rest
+        IntervalPhaseKind.FINISHED -> R.string.phase_finished
+    },
+)
+
+/** The exercise's name; rests are named by kind (their stored labels are English). */
+@Composable
+private fun phaseTitle(phase: IntervalPhase): String =
+    if (phase.kind == IntervalPhaseKind.EXERCISE) phase.label else phaseKindName(phase.kind)
+
+/** "Next: Rest 0:45 → Boxing", "Next: Boxing" or "Last one, then you're done". */
+@Composable
+private fun nextUpText(state: IntervalSessionState): String {
+    val next = state.nextPhase ?: return stringResource(R.string.next_finish)
+    if (next.kind == IntervalPhaseKind.EXERCISE) return stringResource(R.string.next_item, next.label)
+    val restText = phaseKindName(next.kind)
+    val nextExercise = state.nextExerciseName
+    return if (nextExercise != null) {
+        stringResource(R.string.next_rest_then, restText, formatSecondsAsMmSs(next.durationSeconds), nextExercise)
+    } else {
+        stringResource(R.string.next_item, "$restText ${formatSecondsAsMmSs(next.durationSeconds)}")
+    }
+}
+
+@Composable
+private fun remainingText(seconds: Int): String =
+    if (seconds < 60) stringResource(R.string.under_a_minute_left) else stringResource(R.string.minutes_left, estimateMinutes(seconds))
+
+@Composable
+private fun SessionControls(
+    state: IntervalSessionState,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onContinue: () -> Unit,
+    onStop: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Gutter.md, vertical = Gutter.md),
+        verticalArrangement = Arrangement.spacedBy(Gutter.sm + 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when {
+            state.isFinished && !state.sessionStarted -> PrimaryPillButton(
+                text = stringResource(R.string.action_done),
+                onClick = onDone,
+            )
+            state.isFinished -> Unit
+            !state.sessionStarted -> PrimaryPillButton(
+                text = stringResource(R.string.action_start),
+                icon = Icons.Default.PlayArrow,
+                onClick = onStart,
+            )
+            state.isPaused -> PrimaryPillButton(
+                text = stringResource(R.string.action_resume),
+                icon = Icons.Default.PlayArrow,
+                onClick = onResume,
+            )
+            else -> PrimaryPillButton(
+                text = stringResource(R.string.action_pause),
+                icon = Icons.Default.Pause,
+                onClick = onPause,
+                containerColor = SessionColors.caution,
+                contentColor = androidx.compose.ui.graphics.Color.Black,
+            )
+        }
+        if (state.sessionStarted && !state.isFinished) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gutter.sm + 4.dp)) {
+                TonalPillButton(
+                    text = stringResource(R.string.action_continue),
+                    icon = Icons.Default.FastForward,
+                    onClick = onContinue,
+                    enabled = state.canSkipPhase,
+                    modifier = Modifier.weight(1f),
+                )
+                HoldToStopButton(onStop = onStop, modifier = Modifier.weight(1f).clip(PillShape))
             }
         }
     }

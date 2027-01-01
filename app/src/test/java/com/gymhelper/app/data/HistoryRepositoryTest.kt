@@ -120,4 +120,56 @@ class HistoryRepositoryTest {
         assertEquals("Bench", repository.getWeightSessionSets(weightId).single().exerciseName)
         assertNotNull(repository.getIntervalSession(intervalId))
     }
+
+    @Test
+    fun `program summaries list days in order and the last workout`() = runBlocking {
+        val program = repository.createWeightProgram("Low volume")
+        val push = repository.createWeightDay(program, "Push")
+        val pull = repository.createWeightDay(program, "Pull")
+        repository.createWeightProgram("Empty")
+        repository.reorderWeightDays(listOf(repository.getWeightDay(pull)!!, repository.getWeightDay(push)!!))
+        repository.saveWeightSession(WeightSession(dayId = push, completedAtEpochMs = 1_000), emptyList(), emptyMap())
+        repository.saveWeightSession(WeightSession(dayId = pull, completedAtEpochMs = 5_000), emptyList(), emptyMap())
+        // A workout of another program's day must not count.
+        repository.saveWeightSession(WeightSession(dayId = 999, completedAtEpochMs = 9_000), emptyList(), emptyMap())
+
+        val summaries = repository.observeWeightProgramSummaries().first()
+        assertEquals(listOf("Empty", "Low volume"), summaries.map { it.name })
+        val empty = summaries[0]
+        assertEquals(0, empty.dayCount)
+        assertTrue(empty.dayNameList.isEmpty())
+        assertEquals(null, empty.lastTrainedAtEpochMs)
+        val lowVolume = summaries[1]
+        assertEquals(2, lowVolume.dayCount)
+        assertEquals(listOf("Pull", "Push"), lowVolume.dayNameList)
+        assertEquals(5_000L, lowVolume.lastTrainedAtEpochMs)
+    }
+
+    @Test
+    fun `interval program summaries and exercises per program`() = runBlocking {
+        val program = repository.createIntervalProgram("Boxing")
+        val day = repository.createIntervalDay(program, "Bag work")
+        val other = repository.createIntervalDay(repository.createIntervalProgram("Other"), "Legs")
+        repository.addIntervalExercise(day, "Jab", 0, null)
+        repository.addIntervalExercise(day, "Hook", 1, 120)
+        repository.addIntervalExercise(other, "Squat", 0, null)
+        repository.saveIntervalSession(
+            IntervalSession(dayId = day, programName = "Boxing", dayName = "Bag work", startedAtEpochMs = 0, completedAtEpochMs = 7_000, stoppedEarly = false),
+            emptyList(),
+        )
+
+        val boxing = repository.observeIntervalProgramSummaries().first().first { it.id == program }
+        assertEquals(listOf("Bag work"), boxing.dayNameList)
+        assertEquals(7_000L, boxing.lastTrainedAtEpochMs)
+        assertEquals(listOf("Jab", "Hook"), repository.observeIntervalProgramExercises(program).first().map { it.name })
+        val summary = repository.observeIntervalSessionSummaries().first().single()
+        assertEquals(day, summary.dayId)
+    }
+
+    @Test
+    fun `weight history summaries carry the day for quick start`() = runBlocking {
+        val day = repository.createWeightDay(repository.createWeightProgram("PPL"), "Legs")
+        repository.saveWeightSession(WeightSession(dayId = day, completedAtEpochMs = 1), emptyList(), emptyMap())
+        assertEquals(day, repository.observeWeightSessionSummaries().first().single().dayId)
+    }
 }
