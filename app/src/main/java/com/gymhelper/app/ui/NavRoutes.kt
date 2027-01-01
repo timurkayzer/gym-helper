@@ -12,6 +12,8 @@ object NavRoutes {
     const val WeightDayEdit = "weight/day/{dayId}/edit"
     const val WeightSession = "weight/session/{dayId}"
 
+    const val Settings = "settings"
+
     const val History = "history"
     const val WeightHistoryDetail = "history/weight/{sessionId}"
     const val IntervalHistoryDetail = "history/interval/{sessionId}"

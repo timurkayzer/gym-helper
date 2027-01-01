@@ -130,4 +130,44 @@ class IntervalSessionStateTest {
         assertFalse(stateAt(phases.lastIndex).canSkipPhase)
         assertFalse(stateAt(phases.lastIndex).blockNavigationBack)
     }
+
+    @Test
+    fun `rounds and exercises per round are counted from the phases`() {
+        val state = stateAt(0)
+        assertEquals(2, state.totalRounds)
+        assertEquals(2, state.exercisesPerRound)
+    }
+
+    @Test
+    fun `round and exercise numbers follow the current phase`() {
+        // index → (round, exercise in round); a rest keeps the exercise just done.
+        val expected = mapOf(0 to (1 to 1), 1 to (1 to 1), 2 to (1 to 2), 3 to (1 to 2), 4 to (2 to 1), 5 to (2 to 1), 6 to (2 to 2))
+        expected.forEach { (index, numbers) ->
+            val state = stateAt(index)
+            assertEquals("round at $index", numbers.first, state.roundNumber)
+            assertEquals("exercise at $index", numbers.second, state.exerciseNumberInRound)
+        }
+    }
+
+    @Test
+    fun `remaining seconds count the rest of the workout`() {
+        assertEquals(total, stateAt(0).remainingSeconds)
+        assertEquals(total - (10 + 5 + 6), stateAt(2, secondsRemaining = 4).remainingSeconds)
+    }
+
+    @Test
+    fun `next phase is the following one but never the finish`() {
+        assertEquals(IntervalPhaseKind.REST_BETWEEN_EXERCISES, stateAt(0).nextPhase?.kind)
+        assertEquals(5, stateAt(0).nextPhase?.durationSeconds)
+        assertEquals(IntervalPhaseKind.REST_BETWEEN_ROUNDS, stateAt(2).nextPhase?.kind)
+        assertNull(stateAt(6).nextPhase)
+    }
+
+    @Test
+    fun `a day without exercises has no rounds`() {
+        val empty = IntervalSessionState(phases = buildIntervalPhases(emptyList(), 5, 20, 3))
+        assertEquals(0, empty.totalRounds)
+        assertEquals(0, empty.exercisesPerRound)
+        assertEquals(0, empty.exerciseNumberInRound)
+    }
 }

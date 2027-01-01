@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common actions -->
+    <string name="action_cancel">Отмена</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_create">Создать</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_rename">Переименовать</string>
+    <string name="action_edit">Изменить</string>
+    <string name="action_import">Импорт</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_start">Старт</string>
+    <string name="action_done">Готово</string>
+    <string name="action_back">Назад</string>
+    <string name="action_copy_list">Копировать список</string>
+    <string name="action_more_options">Ещё</string>
+    <string name="action_new_program">Новая программа</string>
+    <string name="action_new_day">Новый день</string>
+    <string name="cd_settings">Настройки</string>
+    <string name="cd_change_language">Сменить язык</string>
+    <string name="cd_drag_to_reorder">Перетащите, чтобы изменить порядок</string>
+    <string name="cd_back_locked">Во время тренировки «Назад» заблокировано</string>
+    <string name="toast_copied">Скопировано в буфер обмена</string>
+    <plurals name="toast_imported_days">
+        <item quantity="one">Импортирован %d день</item>
+        <item quantity="few">Импортировано %d дня</item>
+        <item quantity="many">Импортировано %d дней</item>
+        <item quantity="other">Импортировано %d дня</item>
+    </plurals>
+
+    <!-- Delete confirmation -->
+    <string name="dialog_delete_title">Удалить «%1$s»?</string>
+    <string name="dialog_delete_program_message">Дни и упражнения будут удалены. Прошлые тренировки останутся в истории.</string>
+    <string name="dialog_delete_day_message">Упражнения будут удалены. Прошлые тренировки останутся в истории.</string>
+    <string name="dialog_delete_exercise_message">Прошлые тренировки останутся в истории.</string>
+
+    <!-- Counts -->
+    <plurals name="count_programs">
+        <item quantity="one">%d программа</item>
+        <item quantity="few">%d программы</item>
+        <item quantity="many">%d программ</item>
+        <item quantity="other">%d программы</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <plurals name="count_exercises">
+        <item quantity="one">%d упражнение</item>
+        <item quantity="few">%d упражнения</item>
+        <item quantity="many">%d упражнений</item>
+        <item quantity="other">%d упражнения</item>
+    </plurals>
+    <plurals name="count_rounds">
+        <item quantity="one">%d раунд</item>
+        <item quantity="few">%d раунда</item>
+        <item quantity="many">%d раундов</item>
+        <item quantity="other">%d раунда</item>
+    </plurals>
+    <plurals name="count_sets">
+        <item quantity="one">%d подход</item>
+        <item quantity="few">%d подхода</item>
+        <item quantity="many">%d подходов</item>
+        <item quantity="other">%d подхода</item>
+    </plurals>
+    <plurals name="count_reps">
+        <item quantity="one">%d повтор</item>
+        <item quantity="few">%d повтора</item>
+        <item quantity="many">%d повторов</item>
+        <item quantity="other">%d повтора</item>
+    </plurals>
+    <string name="approx_minutes">~%d мин</string>
+    <string name="approx_minutes_short">~%d мин</string>
+
+    <!-- Kinds of training -->
+    <string name="kind_interval">Интервалы</string>
+    <string name="kind_weight">Веса</string>
+    <string name="interval_training">Интервальная тренировка</string>
+    <string name="weight_training">Силовая тренировка</string>
+
+    <!-- Home -->
+    <string name="home_quick_start">Быстрый старт</string>
+    <string name="home_start_day_now">Начать «%1$s»</string>
+    <string name="home_history">История</string>
+    <string name="home_last_workout">Последняя: %1$s · %2$s</string>
+    <string name="home_no_workouts_yet">Тренировок пока нет</string>
+    <string name="home_no_programs">Программ пока нет</string>
+
+    <!-- Program lists -->
+    <string name="interval_programs_title">Интервальные программы</string>
+    <string name="weight_programs_title">Силовые программы</string>
+    <string name="programs_intro">Выберите программу, чтобы увидеть её дни, или создайте новую.</string>
+    <string name="programs_empty">Программ пока нет. Нажмите «Новая программа».</string>
+    <string name="last_trained">Последняя тренировка %1$s</string>
+    <string name="not_trained_yet">Ещё не тренировались</string>
+    <string name="dialog_new_program">Новая программа</string>
+    <string name="dialog_rename_program">Переименовать программу</string>
+    <string name="program_default_title">Программа</string>
+
+    <!-- Days list -->
+    <plurals name="workout_days_reorder">
+        <item quantity="one">%d тренировочный день · Перетащите для сортировки</item>
+        <item quantity="few">%d тренировочных дня · Перетащите для сортировки</item>
+        <item quantity="many">%d тренировочных дней · Перетащите для сортировки</item>
+        <item quantity="other">%d тренировочного дня · Перетащите для сортировки</item>
+    </plurals>
+    <string name="days_empty">Дней пока нет. Нажмите «Новый день».</string>
+    <string name="dialog_new_day">Новый тренировочный день</string>
+    <string name="dialog_rename_day">Переименовать день</string>
+    <string name="chip_work">%d с работа</string>
+    <string name="chip_rest">%d с отдых</string>
+    <string name="chip_round_rest">%d с между раундами</string>
+    <string name="dialog_import_days">Импорт дней</string>
+    <string name="import_hint">Вставьте текст, скопированный кнопкой «Копировать список». Разделяйте дни пустой строкой.</string>
+
+    <!-- Day detail -->
+    <string name="edit_day_title">Изменить день</string>
+    <string name="timer_settings">Настройки таймера</string>
+    <string name="timer_default_work">Работа по умолч.</string>
+    <string name="timer_rest">Отдых</string>
+    <string name="timer_round_rest">Между раундами</string>
+    <string name="timer_rounds">Раунды</string>
+    <string name="field_default_work_seconds">Работа по умолчанию (секунды)</string>
+    <string name="field_rest_seconds">Отдых между упражнениями (секунды)</string>
+    <string name="field_round_rest_seconds">Отдых между раундами (секунды)</string>
+    <string name="field_rounds">Раунды</string>
+    <string name="exercises_header">Упражнения (%d)</string>
+    <string name="long_press_to_reorder">Удерживайте и перетаскивайте для сортировки</string>
+    <string name="exercises_empty">Упражнений пока нет. Нажмите «Добавить».</string>
+    <string name="chip_default_duration">По умолч. %1$s</string>
+    <string name="chip_sets_reps">%1$d × %2$d</string>
+    <string name="chip_last_weight">Прошлый %1$s %2$s</string>
+    <string name="start_day_minutes">Начать «%1$s» (~%2$d мин)</string>
+    <string name="start_day">Начать «%1$s»</string>
+    <string name="dialog_new_exercise">Новое упражнение</string>
+    <string name="dialog_edit_exercise">Изменить упражнение</string>
+    <string name="field_exercise_name">Название упражнения</string>
+    <string name="field_custom_duration">Своя длительность (секунды, необязательно)</string>
+    <string name="field_custom_duration_placeholder">По умолчанию: %d с</string>
+    <string name="field_sets">Подходы</string>
+    <string name="field_reps">Повторы</string>
+
+    <!-- Interval session -->
+    <string name="interval_session_title">Интервальная тренировка</string>
+    <string name="round_chip">Раунд %1$d/%2$d · %3$d/%4$d</string>
+    <string name="phase_exercise">Упражнение</string>
+    <string name="phase_rest">Отдых</string>
+    <string name="phase_round_rest">Отдых между раундами</string>
+    <string name="phase_finished">Готово</string>
+    <string name="of_work">из %1$s работы</string>
+    <string name="of_rest">из %1$s отдыха</string>
+    <string name="next_rest_then">Далее: %1$s %2$s → %3$s</string>
+    <string name="next_item">Далее: %1$s</string>
+    <string name="next_finish">Последнее — и готово</string>
+    <string name="minutes_left">ещё ~%d мин</string>
+    <string name="under_a_minute_left">ещё &lt;1 мин</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_resume">Продолжить</string>
+    <string name="action_continue">Дальше</string>
+    <string name="hold_to_stop">Удерживайте для стопа</string>
+    <string name="keep_holding">Удерживайте…</string>
+    <string name="saving">Сохранение…</string>
+    <string name="day_not_found">День не найден</string>
+    <string name="no_exercises_in_day">В этом дне нет упражнений.</string>
+
+    <!-- Weight session -->
+    <string name="workout_default_title">Тренировка</string>
+    <string name="exercise_chip">Упражнение %1$d/%2$d</string>
+    <string name="set_of">Подход %1$d из %2$d</string>
+    <plurals name="target_reps">
+        <item quantity="one">Цель: %d повтор</item>
+        <item quantity="few">Цель: %d повтора</item>
+        <item quantity="many">Цель: %d повторов</item>
+        <item quantity="other">Цель: %d повтора</item>
+    </plurals>
+    <string name="last_time_weight">В прошлый раз: %1$s %2$s</string>
+    <string name="weight_field_label">Вес (%1$s)</string>
+    <string name="tap_number_to_type">Нажмите на число, чтобы ввести</string>
+    <string name="last_set_next">Последний подход · Далее: %1$s</string>
+    <string name="last_exercise">Последнее упражнение тренировки</string>
+    <string name="complete_set_weight">Завершить подход · %1$s %2$s</string>
+    <string name="complete_set">Завершить подход</string>
+    <string name="set_saved">Подход %1$d сохранён · %2$s %3$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_preferences">Параметры</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_system">Как в системе</string>
+    <string name="settings_units">Единицы веса</string>
+    <string name="settings_units_subtitle">Для силовых тренировок и истории</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_subtitle">Светлое или тёмное оформление</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <!-- History -->
+    <string name="history_title">История</string>
+    <string name="history_tab_all">Все</string>
+    <string name="history_empty">Тренировок пока нет. Завершённые тренировки появятся здесь.</string>
+    <string name="stopped_early">Остановлена досрочно</string>
+    <string name="training_details_title">Детали тренировки</string>
+    <string name="training_not_found">Тренировка не найдена.</string>
+    <string name="fact_duration">Длительность</string>
+    <string name="fact_exercises">Упражнения</string>
+    <string name="fact_sets">Подходы</string>
+    <string name="fact_total_time">Общее время</string>
+    <string name="fact_paused">На паузе</string>
+    <string name="table_exercise">Упражнение</string>
+    <string name="table_set">Подх. %d</string>
+    <string name="table_top">Макс.</string>
+    <string name="trend_first_time">впервые</string>
+    <string name="trend_same">так же</string>
+    <string name="top_weight_note">Макс.: самый тяжёлый подход в сравнении с прошлым разом, когда вы делали это упражнение.</string>
+    <string name="round_header">Раунд %d</string>
+    <string name="time_of">%1$s из %2$s</string>
+    <string name="paused_note">Пауза %1$s</string>
+    <string name="paused_note_times">Пауза %1$d× · %2$s</string>
+</resources>

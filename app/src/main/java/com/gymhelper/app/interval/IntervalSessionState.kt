@@ -85,6 +85,42 @@ data class IntervalSessionState(
             else -> elapsedSeconds.toFloat() / totalSeconds
         }
 
+    /** Seconds left in the whole workout, counting the current phase. */
+    val remainingSeconds: Int
+        get() = (totalSeconds - elapsedSeconds).coerceAtLeast(0)
+
+    /** The phase after the current one, unless that is the end. */
+    val nextPhase: IntervalPhase?
+        get() = phases.getOrNull(currentPhaseIndex + 1)?.takeIf { it.kind != IntervalPhaseKind.FINISHED }
+
+    val totalRounds: Int
+        get() = if (phases.none { it.kind == IntervalPhaseKind.EXERCISE }) {
+            0
+        } else {
+            phases.count { it.kind == IntervalPhaseKind.REST_BETWEEN_ROUNDS } + 1
+        }
+
+    /** The round being done, from 1. A round rest belongs to the round it ends. */
+    val roundNumber: Int
+        get() = if (isFinished) {
+            totalRounds
+        } else {
+            phases.take(currentPhaseIndex).count { it.kind == IntervalPhaseKind.REST_BETWEEN_ROUNDS } + 1
+        }
+
+    val exercisesPerRound: Int
+        get() = if (totalRounds == 0) 0 else phases.count { it.kind == IntervalPhaseKind.EXERCISE } / totalRounds
+
+    /** The exercise's number within its round, from 1; during a rest, the one just done. */
+    val exerciseNumberInRound: Int
+        get() {
+            if (exercisesPerRound == 0) return 0
+            val end = currentPhaseIndex.coerceAtMost(phases.lastIndex)
+            val roundStart = (0 until end).lastOrNull { phases[it].kind == IntervalPhaseKind.REST_BETWEEN_ROUNDS }
+                ?.plus(1) ?: 0
+            return (roundStart..end).count { phases[it].kind == IntervalPhaseKind.EXERCISE }.coerceAtLeast(1)
+        }
+
     /** Fraction of the current phase still remaining, in 0..1. */
     val phaseFraction: Float
         get() {

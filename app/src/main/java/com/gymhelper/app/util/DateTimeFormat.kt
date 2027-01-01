@@ -23,6 +23,14 @@ fun formatLongDate(
 ): String = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", locale)
     .format(Instant.ofEpochMilli(epochMs).atZone(zone))
 
+/** E.g. "23 Dec" (in German "23. Dez."). */
+fun formatShortDate(
+    epochMs: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String = DateTimeFormatter.ofPattern(if (locale.language == "de") "d. MMM" else "d MMM", locale)
+    .format(Instant.ofEpochMilli(epochMs).atZone(zone))
+
 /** E.g. "18:32". */
 fun formatTimeOfDay(
     epochMs: Long,

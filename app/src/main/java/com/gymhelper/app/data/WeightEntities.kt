@@ -102,4 +102,17 @@ data class WeightSessionSummary(
     val completedAtEpochMs: Long,
     val exerciseCount: Int,
     val setCount: Int,
+    val dayId: Long = 0,
 )
+
+/** A program with its days, for program lists and Home. */
+data class ProgramSummary(
+    val id: Long,
+    val name: String,
+    val dayCount: Int,
+    /** Day names in order, separated by newlines; null when there are none. */
+    val dayNames: String?,
+    val lastTrainedAtEpochMs: Long?,
+) {
+    val dayNameList: List<String> get() = dayNames?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
+}

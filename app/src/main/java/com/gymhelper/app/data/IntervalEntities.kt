@@ -108,4 +108,5 @@ data class IntervalSessionSummary(
     val stoppedEarly: Boolean,
     val exerciseCount: Int,
     val pausedMs: Long,
+    val dayId: Long = 0,
 )

@@ -174,6 +174,16 @@ class GymRepository(
                 ?.let { exerciseId to it }
         }.toMap()
 
+    fun observeIntervalProgramSummaries(): Flow<List<ProgramSummary>> = intervalDao.observeProgramSummaries()
+
+    fun observeWeightProgramSummaries(): Flow<List<ProgramSummary>> = weightDao.observeProgramSummaries()
+
+    fun observeIntervalProgramExercises(programId: Long): Flow<List<IntervalExercise>> =
+        intervalDao.observeProgramExercises(programId)
+
+    fun observeWeightProgramExercises(programId: Long): Flow<List<WeightExercise>> =
+        weightDao.observeProgramExercises(programId)
+
     suspend fun getIntervalSession(sessionId: Long) = intervalDao.getSession(sessionId)
 
     suspend fun getIntervalSessionPhases(sessionId: Long) = intervalDao.getSessionPhases(sessionId)

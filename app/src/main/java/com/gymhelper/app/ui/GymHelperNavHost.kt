@@ -4,11 +4,8 @@ import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -22,6 +19,7 @@ import com.gymhelper.app.ui.interval.IntervalDayEditScreen
 import com.gymhelper.app.ui.interval.IntervalProgramDetailScreen
 import com.gymhelper.app.ui.interval.IntervalProgramsScreen
 import com.gymhelper.app.ui.interval.IntervalSessionScreen
+import com.gymhelper.app.ui.settings.SettingsScreen
 import com.gymhelper.app.ui.weight.WeightDayEditScreen
 import com.gymhelper.app.ui.weight.WeightProgramDetailScreen
 import com.gymhelper.app.ui.weight.WeightProgramsScreen
@@ -30,7 +28,7 @@ import com.gymhelper.app.ui.weight.WeightSessionScreen
 @Composable
 fun GymHelperNavHost() {
     val navController = rememberNavController()
-    SystemBarAppearanceEffect(navController)
+    SystemBarAppearanceEffect()
 
     NavHost(navController = navController, startDestination = NavRoutes.Home) {
         composable(NavRoutes.Home) {
@@ -38,7 +36,13 @@ fun GymHelperNavHost() {
                 onIntervalTraining = { navController.navigate(NavRoutes.IntervalPrograms) },
                 onWeightTraining = { navController.navigate(NavRoutes.WeightPrograms) },
                 onHistory = { navController.navigate(NavRoutes.History) },
+                onSettings = { navController.navigate(NavRoutes.Settings) },
+                onStartInterval = { navController.navigate(NavRoutes.intervalSession(it)) },
+                onStartWeight = { navController.navigate(NavRoutes.weightSession(it)) },
             )
+        }
+        composable(NavRoutes.Settings) {
+            SettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(NavRoutes.IntervalPrograms) {
             IntervalProgramsScreen(
@@ -63,7 +67,11 @@ fun GymHelperNavHost() {
             arguments = listOf(navArgument("dayId") { type = NavType.LongType }),
         ) { entry ->
             val dayId = entry.arguments?.getLong("dayId") ?: return@composable
-            IntervalDayEditScreen(dayId = dayId, onBack = { navController.popBackStack() })
+            IntervalDayEditScreen(
+                dayId = dayId,
+                onBack = { navController.popBackStack() },
+                onStartSession = { navController.navigate(NavRoutes.intervalSession(it)) },
+            )
         }
         composable(
             route = NavRoutes.IntervalSession,
@@ -104,7 +112,11 @@ fun GymHelperNavHost() {
             arguments = listOf(navArgument("dayId") { type = NavType.LongType }),
         ) { entry ->
             val dayId = entry.arguments?.getLong("dayId") ?: return@composable
-            WeightDayEditScreen(dayId = dayId, onBack = { navController.popBackStack() })
+            WeightDayEditScreen(
+                dayId = dayId,
+                onBack = { navController.popBackStack() },
+                onStartSession = { navController.navigate(NavRoutes.weightSession(it)) },
+            )
         }
         composable(
             route = NavRoutes.WeightSession,
@@ -145,23 +157,17 @@ fun GymHelperNavHost() {
     }
 }
 
-/**
- * Screens with the dark gym background need light status/nav bar icons; training
- * sessions keep the system theme's default.
- */
+/** Status and navigation bar icons follow the app's theme: light icons on dark screens. */
 @Composable
-private fun SystemBarAppearanceEffect(navController: NavHostController) {
+private fun SystemBarAppearanceEffect() {
     val view = LocalView.current
     if (view.isInEditMode) return
-    val entry by navController.currentBackStackEntryAsState()
-    val route = entry?.destination?.route
-    val isSession = route == NavRoutes.IntervalSession || route == NavRoutes.WeightSession
-    val lightIcons = !isSession || isSystemInDarkTheme()
+    val dark = isSystemInDarkTheme()
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !lightIcons
-            isAppearanceLightNavigationBars = !lightIcons
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
         }
     }
 }

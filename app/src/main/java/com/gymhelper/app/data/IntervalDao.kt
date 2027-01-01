@@ -90,7 +90,7 @@ interface IntervalDao {
         """
         SELECT s.id, s.programName, s.dayName, s.startedAtEpochMs, s.completedAtEpochMs, s.stoppedEarly,
             COALESCE(SUM(CASE WHEN p.kind = 'EXERCISE' THEN 1 ELSE 0 END), 0) AS exerciseCount,
-            COALESCE(SUM(p.pausedMs), 0) AS pausedMs
+            COALESCE(SUM(p.pausedMs), 0) AS pausedMs, s.dayId
         FROM interval_sessions s
         LEFT JOIN interval_session_phases p ON p.sessionId = s.id
         GROUP BY s.id
@@ -98,6 +98,27 @@ interface IntervalDao {
         """,
     )
     fun observeSessionSummaries(): Flow<List<IntervalSessionSummary>>
+
+    @Query(
+        """
+        SELECT p.id, p.name,
+            (SELECT COUNT(*) FROM interval_days d WHERE d.programId = p.id) AS dayCount,
+            (SELECT GROUP_CONCAT(name, char(10)) FROM
+                (SELECT d.name FROM interval_days d WHERE d.programId = p.id ORDER BY d.sortOrder, d.id)) AS dayNames,
+            (SELECT MAX(s.completedAtEpochMs) FROM interval_sessions s
+                JOIN interval_days d ON d.id = s.dayId WHERE d.programId = p.id) AS lastTrainedAtEpochMs
+        FROM interval_programs p
+        ORDER BY p.name COLLATE NOCASE
+        """,
+    )
+    fun observeProgramSummaries(): Flow<List<ProgramSummary>>
+
+    /** Every exercise of every day in a program, for the day cards' counts and durations. */
+    @Query(
+        "SELECT e.* FROM interval_exercises e JOIN interval_days d ON d.id = e.dayId " +
+            "WHERE d.programId = :programId ORDER BY e.dayId, e.sortOrder",
+    )
+    fun observeProgramExercises(programId: Long): Flow<List<IntervalExercise>>
 
     @Query("SELECT * FROM interval_sessions WHERE id = :sessionId")
     suspend fun getSession(sessionId: Long): IntervalSession?

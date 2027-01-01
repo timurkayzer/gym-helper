@@ -155,4 +155,30 @@ class WeightSessionStateTest {
         assertNull(WeightSessionUiState().currentExercise)
         assertNotNull(start.currentExercise)
     }
+
+    @Test
+    fun `weights typed in pounds are logged in kilograms`() {
+        val lb = start.copy(weightUnit = com.gymhelper.app.settings.WeightUnit.LB, weightInput = "135")
+        val next = lb.complete()
+        assertEquals(135 * com.gymhelper.app.util.WeightUnits.KG_PER_LB, next.loggedSets.single().weightKg, 1e-9)
+    }
+
+    @Test
+    fun `the next exercise is prefilled in the chosen unit`() {
+        val lb = start.copy(weightUnit = com.gymhelper.app.settings.WeightUnit.LB, weightInput = "135")
+        val next = lb.complete().complete()
+        assertEquals("Row", next.currentExercise?.name)
+        assertEquals("93.7", next.weightInput) // 42.5 kg
+    }
+
+    @Test
+    fun `the stepper adds one step of the unit and never goes below zero`() {
+        assertEquals("62.5", start.withWeightStepped(1).weightInput)
+        assertEquals("55", start.withWeightStepped(-2).weightInput)
+        assertEquals("0", start.copy(weightInput = "1").withWeightStepped(-1).weightInput)
+        assertEquals("2.5", start.copy(weightInput = "").withWeightStepped(1).weightInput)
+        val lb = start.copy(weightUnit = com.gymhelper.app.settings.WeightUnit.LB, weightInput = "135")
+        assertEquals("140", lb.withWeightStepped(1).weightInput)
+        assertEquals("62.5", start.copy(weightInput = "60,0").withWeightStepped(1).weightInput)
+    }
 }
